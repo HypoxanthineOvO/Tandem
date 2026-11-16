@@ -16,14 +16,14 @@ Tandem 使用 Core 已注册的 provider/model，由 AgentTeams 管理角色分�
 
 | 示例路由 | 依据 |
 |---|---|
-| `deepseek-official / deepseek-flash`、`deepseek-official / deepseek-v4-pro` | [官方 API-key 插件](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c8010/packages/llm/llm-deepseek-api-key/src/index.ts#L15>) 定义 provider `deepseek-official`；[DeepSeek 默认目录](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c8010/packages/llm/llm-deepseek/src/models.ts#L6>) 定义两个模型 ID |
+| `deepseek-official / deepseek-flash`、`deepseek-official / deepseek-v4-pro` | [官方 API-key 插件](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/llm/llm-deepseek-api-key/src/index.ts#L15>) 定义 provider `deepseek-official`；[DeepSeek 默认目录](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/llm/llm-deepseek/src/models.ts#L6>) 定义两个模型 ID |
 | `anthropic / claude-sonnet-5-5` | pi-ai 的 `getBuiltinModels('anthropic')` 返回该模型 |
 | `openai / gpt-6.1-sol` | pi-ai 的 `getBuiltinModels('openai')` 返回该模型 |
 | `google / gemini-3.1-pro-preview` | pi-ai 的 `getBuiltinModels('google')` 返回该模型 |
 
-Core 的 [catalog.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c8010/packages/llm/llm-pi-ai/src/catalog.ts#L15>) 从 `@earendil-works/pi-ai/providers/all` 导入内置 provider/model 目录；[models.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c8010/packages/llm/llm-pi-ai/src/models.ts#L3>) 使用同一公开入口。[依赖声明](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c8010/packages/llm/llm-pi-ai/package.json#L42>) 记录版本范围，解析后的列表在该依赖的 `dist/providers/{openai,anthropic,google}.models.js`。Core 的 [基础组合](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c8010/packages/bundle/base/cordis.patch.yml#L128>) 挂载适配器，用户通过模型设置添加 provider 后注册相应路线。
+Core 的 [catalog.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/llm/llm-pi-ai/src/catalog.ts#L15>) 从 `@earendil-works/pi-ai/providers/all` 导入内置 provider/model 目录；[models.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/llm/llm-pi-ai/src/models.ts#L3>) 使用同一公开入口。[依赖声明](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/llm/llm-pi-ai/package.json#L42>) 记录版本范围，解析后的列表在该依赖的 `dist/providers/{openai,anthropic,google}.models.js`。Core 的 [基础组合](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/bundle/base/cordis.patch.yml#L128>) 挂载适配器，用户通过模型设置添加 provider 后注册相应路线。
 
-本地检出固定版本的 [Tandem-Core](<https://github.com/HypoxanthineOvO/Tandem-Core/tree/796c801028b32747cf14505c9fe7a348a31ffdbc/packages/llm/llm-pi-ai/>) 并安装其依赖后，在该包目录可复查纯目录数据，无需凭据，也不会发 API 请求：
+本地检出固定版本的 [Tandem-Core](<https://github.com/HypoxanthineOvO/Tandem-Core/tree/v0.1.0/packages/llm/llm-pi-ai/>) 并安装其依赖后，在该包目录可复查纯目录数据，无需凭据，也不会发 API 请求：
 
 ```bash
 node --input-type=module -e "import {getBuiltinModels} from '@earendil-works/pi-ai/providers/all'; for (const p of ['openai','anthropic','google']) console.log(p, getBuiltinModels(p).map(m => m.id))"

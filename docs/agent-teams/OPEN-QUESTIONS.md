@@ -20,9 +20,9 @@
 
 **现状**：Core 已有适配器级 `prepareCall`，但没有 Provider 选卡决策与“一次物理派发”绑定的接点。候选接点：
 
-- [Core agent.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c801028b32747cf14505c9fe7a348a31ffdbc/packages/core/agent-loop/src/agent.ts>)（历史候选 :602）：`dispatch.waterfall('agent/request', …)` —— 唯一在 request/header 落盘前的策略改写点。
+- [Core agent.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/core/agent-loop/src/agent.ts>)（历史候选 :602）：`dispatch.waterfall('agent/request', …)` —— 唯一在 request/header 落盘前的策略改写点。
 - 同文件 `:612`：`this.loopCtx.llm.prepareCall(proposedConfig, signal)` —— 已解析出的调用句柄，适合挂一次性的 dispatch 声明。
-- [Core llm/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c801028b32747cf14505c9fe7a348a31ffdbc/packages/llm/llm/src/index.ts>)（历史候选 :195）（`PreparedAdapterCall`）、`:290`（适配器 `prepareCall`）、`:956`（服务 `prepareCall`，在 `:964` 收窄到单个 registration 代次）。
+- [Core llm/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/llm/llm/src/index.ts>)（历史候选 :195）（`PreparedAdapterCall`）、`:290`（适配器 `prepareCall`）、`:956`（服务 `prepareCall`，在 `:964` 收窄到单个 registration 代次）。
 - 维护者保留的旧 Provider 适配器 prepared stream 记录仅用于候选接点分析；其代码未纳入本仓库，**不证明账号适配器已可用**。
 
 **倾向方案**：给 `PreparedAdapterCall` 增加可选的、进程内不序列化的 `dispatchLease` 字段（含 `operationId/decisionId/generation`），由 AgentTeams 协调器在 `agent/request` waterfall 阶段生成；Provider 适配层在 `stream` 第一次消费时校验并作废。lease 不进入 header、会话事件或 Settings。若必须新增 Core seam，作为独立最小补丁，不 monkey patch。
@@ -49,9 +49,9 @@
 
 **候选接点**：
 
-- [Core settings/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c801028b32747cf14505c9fe7a348a31ffdbc/packages/settings/settings/src/index.ts>)（历史候选 :347）（`update`）、`:357`（`replace`）、`:367`（`mutate`）、`:377`（`write`，`configEditor.edit` 前唯一复核点）。
-- [Core config-editor/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c801028b32747cf14505c9fe7a348a31ffdbc/packages/boot/config-editor/src/index.ts>)（历史候选 :87）（`edit`），应按契约新增相邻 `src/write-ownership.ts`。
-- 原生模型页：[Core ui-settings-subagent/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c801028b32747cf14505c9fe7a348a31ffdbc/packages/client/ui-settings-subagent/src/client/index.ts>)（历史候选 :62）（limits 表单）、`:65`（模型表单）、`:85`（页面注册）；`subagent-model-selection-card-controller.ts:262`（`save`）；`SubagentCard.tsx:45`（模型区渲染点）。
+- [Core settings/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/settings/settings/src/index.ts>)（历史候选 :347）（`update`）、`:357`（`replace`）、`:367`（`mutate`）、`:377`（`write`，`configEditor.edit` 前唯一复核点）。
+- [Core config-editor/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/boot/config-editor/src/index.ts>)（历史候选 :87）（`edit`），应按契约新增相邻 `src/write-ownership.ts`。
+- 原生模型页：[Core ui-settings-subagent/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/client/ui-settings-subagent/src/client/index.ts>)（历史候选 :62）（limits 表单）、`:65`（模型表单）、`:85`（页面注册）；`subagent-model-selection-card-controller.ts:262`（`save`）；`SubagentCard.tsx:45`（模型区渲染点）。
 
 **需要 Mentor 决定**：capability 以对象身份 + fiber 存活验证的实现位置（ConfigEditor 还是 settings）；AgentTeams 专用保存 RPC 的输入/权限/CAS 形态；claim 与写锁是否共用同一个队列；owner 投影的 revision 与 Settings revision 是否同源。
 
@@ -61,9 +61,9 @@
 
 **候选接点**：
 
-- [Core session/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c801028b32747cf14505c9fe7a348a31ffdbc/packages/core/session/src/index.ts>)（历史候选 :492）（`appendPluginRecord`）、`:725`（`snapshotEvents`）、`:834`（plugin record 提交）。
-- [Core agent.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c801028b32747cf14505c9fe7a348a31ffdbc/packages/core/agent-loop/src/agent.ts>)（历史候选 :645）（`request/header`）、`:690`（`request/context`）、`:520`（`agent/request-error`）。
-- 原生 retry 事件由 [Core llm-retry/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c801028b32747cf14505c9fe7a348a31ffdbc/packages/llm/llm-retry/src/index.ts>)（历史候选 :188）（`llm/retry`）、`:190`（`llm/retry-started`）写入。
+- [Core session/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/core/session/src/index.ts>)（历史候选 :492）（`appendPluginRecord`）、`:725`（`snapshotEvents`）、`:834`（plugin record 提交）。
+- [Core agent.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/core/agent-loop/src/agent.ts>)（历史候选 :645）（`request/header`）、`:690`（`request/context`）、`:520`（`agent/request-error`）。
+- 原生 retry 事件由 [Core llm-retry/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/llm/llm-retry/src/index.ts>)（历史候选 :188）（`llm/retry`）、`:190`（`llm/retry-started`）写入。
 - 旧 Provider 与协作插件的折叠差异记录由维护者保留；当前投影实现见 [agent-runtime.ts](<../../packages/agent-teams/src/agent-runtime.ts>) 与 [snapshot.ts](<../../packages/agent-teams/src/snapshot.ts>)。
 
 **需要 Mentor 决定**：“创建授权”具体持久为哪种事件/字段；`pinRevision` 不一致时暂停派发的边界（首请求前还是每个 attempt 前）；旧日志无法证明自动来源时 `unknown` 如何显示；A03 的“已保存 exact 目录失效转纯继承”是否需要新的持久决定事件（契约说“记录决定”，未定义事件格式）。
@@ -74,7 +74,7 @@
 
 **缺口**：测试矩阵要求“事务不部分落地”，但步骤 1 不包含 CAS 事务实现（属于 3A/S01）。原型只验证纯函数在写入前拒绝非法输入（`validateRoutingEdit`）；实际回滚、`flush` 失败注入和旧 Teams 隔离仍是 todo。
 
-**候选接点**：baseline `delegation.ts:455-518`（CAS 循环与回滚）可作 3A 起点；Core 侧 [session/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c801028b32747cf14505c9fe7a348a31ffdbc/packages/core/session/src/index.ts>)（历史候选 :834） 是 flush 语义参考。
+**候选接点**：baseline `delegation.ts:455-518`（CAS 循环与回滚）可作 3A 起点；Core 侧 [session/index.ts](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/packages/core/session/src/index.ts>)（历史候选 :834） 是 flush 语义参考。
 
 ## Q6 最小真实纵切（I02）
 

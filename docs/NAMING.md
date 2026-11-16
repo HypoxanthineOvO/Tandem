@@ -2,7 +2,7 @@
 
 This reference covers maintained text in Tandem and the adjacent Tandem-Core, including docs, tests, package manifests, workspace configuration and lockfiles. Each row lists every matching line in that file. Generated lib/dist, dependency trees, Git objects, archives, binary images/video, this generated inventory, delivery evidence and migration statistics are excluded. Rebuild outputs after renaming; binaries are not editable naming definitions. Regenerate with `python3 scripts/naming-inventory.py` after source changes.
 
-The generated cross-repository rows require Tandem and Tandem-Core to be checked out side by side, with their original directory names. They are local inventory links; a Tandem-only checkout will not resolve the Core rows. For the release's pinned Core source, see [Tandem-Core at 796c8010](<https://github.com/HypoxanthineOvO/Tandem-Core/tree/796c801028b32747cf14505c9fe7a348a31ffdbc>).
+The generated cross-repository rows require Tandem and Tandem-Core to be checked out side by side, with their original directory names. They are local inventory links; a Tandem-only checkout will not resolve the Core rows. For the release's pinned Core source, see [Tandem-Core v0.1.0](<https://github.com/HypoxanthineOvO/Tandem-Core/tree/v0.1.0>).
 
 ## Definitions / 定义处
 

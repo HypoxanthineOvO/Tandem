@@ -86,7 +86,7 @@ V1/V2 配置可作为 `expertRouting` 导入；读取时迁为 V3，首次保存
 
 ## 开发
 
-先按 [开发指南](<../ARCHITECTURE.md>) 并排检出 [Tandem-Core 796c8010](<https://github.com/HypoxanthineOvO/Tandem-Core/tree/796c801028b32747cf14505c9fe7a348a31ffdbc>) 并完成构建。在 Tandem 根目录设置 `TANDEM_CORE_CHECKOUT` 为该 Core checkout 的绝对路径后执行：
+先按 [开发指南](<../ARCHITECTURE.md>) 并排检出 [Tandem-Core v0.1.0](<https://github.com/HypoxanthineOvO/Tandem-Core/tree/v0.1.0>) 并完成构建。在 Tandem 根目录设置 `TANDEM_CORE_CHECKOUT` 为该 Core checkout 的绝对路径后执行：
 
 ```sh
 pnpm install

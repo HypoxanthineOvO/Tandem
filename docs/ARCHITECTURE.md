@@ -32,7 +32,7 @@ The Audio typecheck consumes Sidebar's emitted type declarations, so build prece
 
 ## Core and extension locations
 
-Tandem-Core contains upstream framework sources plus the retained API/interface patches required by external plugins. Its upstream baseline, patch inventory and safe merge/rebase procedure are documented in the pinned [patch inventory](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c801028b32747cf14505c9fe7a348a31ffdbc/docs/TANDEM-PATCHES.md>) and [upstream reference](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/796c801028b32747cf14505c9fe7a348a31ffdbc/UPSTREAM.md>). Product logic belongs in this monorepo, not the Core fork.
+Tandem-Core contains upstream framework sources plus the retained API/interface patches required by external plugins. Its upstream baseline, patch inventory and safe merge/rebase procedure are documented in the pinned [patch inventory](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/docs/TANDEM-PATCHES.md>) and [upstream reference](<https://github.com/HypoxanthineOvO/Tandem-Core/blob/v0.1.0/UPSTREAM.md>). Product logic belongs in this monorepo, not the Core fork.
 
 `packages/providers/` is reserved conceptually for provider/account enhancement plugins, and `packages/proxy/` for an optional gateway/proxy integration. Neither is created as an empty package. Providers and proxy are optional; direct official provider routes remain usable without them. New packages must supply an actual implementation, package manifest, tests and license before joining the workspace.
 
