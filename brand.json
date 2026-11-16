@@ -1,0 +1,6 @@
+{
+  "productName": "Tandem",
+  "basePort": 3080,
+  "nodeVersion": "24.16.0",
+  "pnpmVersion": "11.28.5"
+}

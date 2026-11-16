@@ -1,0 +1,23 @@
+{
+  "name": "@tandem-dsh/agent-teams-fake-provider",
+  "version": "0.1.0",
+  "description": "In-memory Provider account selection service implementing the contract ProviderRoutingV1 surface.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test \"test/**/*.test.ts\""
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@tandem-dsh/agent-teams-contracts": "workspace:*"
+  }
+}

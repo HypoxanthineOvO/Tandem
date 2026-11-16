@@ -1,0 +1,26 @@
+{
+  "name": "@tandem-dsh/agent-teams-contract-tests",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Executable and todo contract-matrix tests for step 1 of the AgentTeams split.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test \"test/**/*.test.ts\""
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@tandem-dsh/agent-teams-logic": "workspace:*",
+    "@tandem-dsh/agent-teams-contracts": "workspace:*",
+    "@tandem-dsh/agent-teams-fake-provider": "workspace:*"
+  }
+}

@@ -1,0 +1,390 @@
+{
+  "Hypo-DSH": {
+    "sourceCommit": "36713283a59d7759531671f384fbb6e05cef6236",
+    "sourceTextFilesWithFormerName": 24,
+    "formerNameOccurrences": 169,
+    "locations": [
+      {
+        "path": "Install.ps1",
+        "occurrences": 2
+      },
+      {
+        "path": "README.en.md",
+        "occurrences": 18
+      },
+      {
+        "path": "README.md",
+        "occurrences": 26
+      },
+      {
+        "path": "Run.ps1",
+        "occurrences": 2
+      },
+      {
+        "path": "Start.command",
+        "occurrences": 1
+      },
+      {
+        "path": "Stop.command",
+        "occurrences": 1
+      },
+      {
+        "path": "config.example/README.md",
+        "occurrences": 2
+      },
+      {
+        "path": "config.example/agent-teams.example.json",
+        "occurrences": 1
+      },
+      {
+        "path": "config.example/dsh.example.json",
+        "occurrences": 2
+      },
+      {
+        "path": "dev-setup.sh",
+        "occurrences": 6
+      },
+      {
+        "path": "docs/CANDIDATE.md",
+        "occurrences": 2
+      },
+      {
+        "path": "docs/INSTALL-CORE.md",
+        "occurrences": 7
+      },
+      {
+        "path": "docs/MANIFEST.md",
+        "occurrences": 6
+      },
+      {
+        "path": "docs/REVIEW.md",
+        "occurrences": 2
+      },
+      {
+        "path": "docs/SMOKE-LOCAL.md",
+        "occurrences": 3
+      },
+      {
+        "path": "docs/VERIFY-PLATFORMS.md",
+        "occurrences": 6
+      },
+      {
+        "path": "install.sh",
+        "occurrences": 2
+      },
+      {
+        "path": "manifest.example.json",
+        "occurrences": 27
+      },
+      {
+        "path": "manifest.lock.json",
+        "occurrences": 26
+      },
+      {
+        "path": "start.sh",
+        "occurrences": 2
+      },
+      {
+        "path": "stop.sh",
+        "occurrences": 2
+      },
+      {
+        "path": "tools/install.py",
+        "occurrences": 11
+      },
+      {
+        "path": "tools/manager.mjs",
+        "occurrences": 5
+      },
+      {
+        "path": "tools/test_install.py",
+        "occurrences": 7
+      }
+    ]
+  },
+  "Hypo-DSH-AgentTeams": {
+    "sourceCommit": "cc82c1e7bdece1d383c219976074577b0add4da2",
+    "sourceTextFilesWithFormerName": 14,
+    "formerNameOccurrences": 37,
+    "locations": [
+      {
+        "path": "AUDIT.md",
+        "occurrences": 1
+      },
+      {
+        "path": "NOTICE.md",
+        "occurrences": 2
+      },
+      {
+        "path": "README.md",
+        "occurrences": 9
+      },
+      {
+        "path": "RELEASE.md",
+        "occurrences": 3
+      },
+      {
+        "path": "packages/plugin/NOTICE.md",
+        "occurrences": 2
+      },
+      {
+        "path": "packages/plugin/README.md",
+        "occurrences": 9
+      },
+      {
+        "path": "packages/plugin/cordis.patch.yml",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/plugin/package.json",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/plugin/scripts/build.mjs",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/plugin/src/client/index.ts",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/plugin/src/index.ts",
+        "occurrences": 1
+      },
+      {
+        "path": "pnpm-workspace.yaml",
+        "occurrences": 1
+      },
+      {
+        "path": "scripts/link-core.mjs",
+        "occurrences": 1
+      },
+      {
+        "path": "scripts/smoke.mjs",
+        "occurrences": 4
+      }
+    ]
+  },
+  "Hypo-DSH-Sidebar": {
+    "sourceCommit": "00fc31b97a9d92d3ae1a5e880fea87095a2c3dd7",
+    "sourceTextFilesWithFormerName": 42,
+    "formerNameOccurrences": 200,
+    "locations": [
+      {
+        "path": "FORK.md",
+        "occurrences": 7
+      },
+      {
+        "path": "NOTICE.md",
+        "occurrences": 3
+      },
+      {
+        "path": "README.en.md",
+        "occurrences": 16
+      },
+      {
+        "path": "README.md",
+        "occurrences": 16
+      },
+      {
+        "path": "artifacts/SHA256SUMS",
+        "occurrences": 3
+      },
+      {
+        "path": "artifacts/smoke-result.json",
+        "occurrences": 3
+      },
+      {
+        "path": "artifacts/smoke.py",
+        "occurrences": 6
+      },
+      {
+        "path": "package.json",
+        "occurrences": 2
+      },
+      {
+        "path": "packages/sidebar-audio/README.md",
+        "occurrences": 5
+      },
+      {
+        "path": "packages/sidebar-audio/UPSTREAM.md",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/sidebar-audio/cordis.patch.yml",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/sidebar-audio/package.json",
+        "occurrences": 7
+      },
+      {
+        "path": "packages/sidebar-audio/src/client/index.tsx",
+        "occurrences": 3
+      },
+      {
+        "path": "packages/sidebar-audio/src/index.ts",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/sidebar-audio/tests/client-register.spec.ts",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/sidebar-audio/tsdown.config.ts",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/sidebar-video/README.md",
+        "occurrences": 5
+      },
+      {
+        "path": "packages/sidebar-video/client.js",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/sidebar-video/cordis.patch.yml",
+        "occurrences": 3
+      },
+      {
+        "path": "packages/sidebar-video/index.js",
+        "occurrences": 2
+      },
+      {
+        "path": "packages/sidebar-video/package.json",
+        "occurrences": 5
+      },
+      {
+        "path": "packages/sidebar-video/test/client.test.mjs",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/sidebar/AGENTS.md",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/sidebar/README.md",
+        "occurrences": 6
+      },
+      {
+        "path": "packages/sidebar/README_ZH.md",
+        "occurrences": 6
+      },
+      {
+        "path": "packages/sidebar/cordis.patch.yml",
+        "occurrences": 7
+      },
+      {
+        "path": "packages/sidebar/docs/external-plugin-guide.md",
+        "occurrences": 22
+      },
+      {
+        "path": "packages/sidebar/dsh.plugin.json",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/sidebar/package.json",
+        "occurrences": 2
+      },
+      {
+        "path": "packages/sidebar/scripts/install.ps1",
+        "occurrences": 7
+      },
+      {
+        "path": "packages/sidebar/scripts/install.sh",
+        "occurrences": 10
+      },
+      {
+        "path": "packages/sidebar/src/client/plugins-tabs.ts",
+        "occurrences": 18
+      },
+      {
+        "path": "packages/sidebar/src/client/plugins-viewers.ts",
+        "occurrences": 6
+      },
+      {
+        "path": "packages/sidebar/src/context-types.ts",
+        "occurrences": 2
+      },
+      {
+        "path": "packages/sidebar/src/index.ts",
+        "occurrences": 2
+      },
+      {
+        "path": "packages/sidebar/tests/e2e/native-reload.e2e.ts",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/sidebar/tests/fixtures/aggregate-better-sidebar/cordis.patch.yml",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/sidebar/tests/git-suggest-route.spec.ts",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/sidebar/tests/plugin-list.spec.ts",
+        "occurrences": 1
+      },
+      {
+        "path": "packages/sidebar/tests/smoke.spec.ts",
+        "occurrences": 3
+      },
+      {
+        "path": "packages/sidebar/tsdown.config.ts",
+        "occurrences": 9
+      },
+      {
+        "path": "pnpm-lock.yaml",
+        "occurrences": 1
+      }
+    ]
+  },
+  "Hypo-DSH-Core": {
+    "sourceCommit": "d6e2fdfc05a24d6bfacdf3181a72e418dbfee444",
+    "sourceTextFilesWithFormerName": 10,
+    "formerNameOccurrences": 640,
+    "locations": [
+      {
+        "path": "README.md",
+        "occurrences": 2
+      },
+      {
+        "path": "README.zh.md",
+        "occurrences": 2
+      },
+      {
+        "path": "UPSTREAM.md",
+        "occurrences": 2
+      },
+      {
+        "path": "apps/cli/package.json",
+        "occurrences": 1
+      },
+      {
+        "path": "audit.allowlist.json",
+        "occurrences": 626
+      },
+      {
+        "path": "docs/HELMSMAN-PATCHES.md",
+        "occurrences": 2
+      },
+      {
+        "path": "docs/INSTALL-CORE.md",
+        "occurrences": 1
+      },
+      {
+        "path": "docs/KNOWN-ISSUES.md",
+        "occurrences": 1
+      },
+      {
+        "path": "package.json",
+        "occurrences": 2
+      },
+      {
+        "path": "scripts/package-core.py",
+        "occurrences": 1
+      }
+    ]
+  }
+}

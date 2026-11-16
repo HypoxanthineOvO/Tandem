@@ -1,0 +1,30 @@
+{
+  "$comment": "Tandem AgentTeams preset 示意。实际 provider/model 从自己注册的模型中选择，保存格式由插件设置维护。",
+  "presets": [
+    {
+      "name": "deepseek-only",
+      "description": "全部角色使用 DeepSeek",
+      "roles": {
+        "executor": {"provider": "deepseek-official", "model": "deepseek-flash"},
+        "reviewer": {"provider": "deepseek-official", "model": "deepseek-v4-pro"}
+      }
+    },
+    {
+      "name": "claude-deepseek",
+      "description": "Claude + DeepSeek",
+      "roles": {
+        "executor": {"provider": "deepseek-official", "model": "deepseek-flash"},
+        "reviewer": {"provider": "anthropic", "model": "claude-sonnet-5-5"}
+      }
+    },
+    {
+      "name": "mixed",
+      "description": "多家已注册 provider 按角色搭配",
+      "roles": {
+        "executor": {"provider": "deepseek-official", "model": "deepseek-flash"},
+        "reviewer": {"provider": "openai", "model": "gpt-6.1-sol"},
+        "consultant": {"provider": "google", "model": "gemini-3.1-pro-preview"}
+      }
+    }
+  ]
+}

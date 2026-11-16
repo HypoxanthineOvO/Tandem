@@ -1,0 +1,1676 @@
+{
+  "$comment": "Hypo-DSH-Sidebar 发布审核白名单：每条精确到文件+规则（tree 项带行号，history 项按文件+规则覆盖全部历史新增行）。理由见各条；通用占位符与上游署名属合法内容，个人路径/账号别名/内部服务名已在工作区清理，历史残留待重写历史时消除。",
+  "allow": [
+    {
+      "path": "packages/sidebar-audio/src/client/theme.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar-audio/src/client/theme.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 91,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar-audio/tests/audio-route.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "history",
+      "reason": "测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar-audio/tests/audio-route.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 11,
+      "reason": "测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar-audio/tests/audio-route.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 25,
+      "reason": "测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar-audio/tests/audio-route.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 47,
+      "reason": "测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar-video/package.json",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "上游包作者署名（sidebar-video fork 自 zemul/dsh-video-preview，MIT 署名要求）"
+    },
+    {
+      "path": "packages/sidebar-video/package.json",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 32,
+      "reason": "上游包作者署名（sidebar-video fork 自 zemul/dsh-video-preview，MIT 署名要求）"
+    },
+    {
+      "path": "packages/sidebar/docs/host-contracts.md",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "文档中的点号标识符（宿主会话投影 API 名 等），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/docs/host-contracts.md",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 23,
+      "reason": "文档中的点号标识符（宿主会话投影 API 名 等），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-11-html-browser-builtins-design.md",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-11-html-browser-builtins-design.md",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 44,
+      "reason": "文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-11-html-browser-builtins-design.md",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 45,
+      "reason": "文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-11-html-browser-builtins-design.md",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 46,
+      "reason": "文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-23-bug-pr-merge-train.md",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "上游设计史文档中的贡献者署名（上游 PR 记录），非本仓库维护者邮箱"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-23-bug-pr-merge-train.md",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 16,
+      "reason": "上游设计史文档中的贡献者署名（上游 PR 记录），非本仓库维护者邮箱"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-23-bug-pr-merge-train.md",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 231,
+      "reason": "上游设计史文档中的贡献者署名（上游 PR 记录），非本仓库维护者邮箱"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-31-perf-optimization.md",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-09-22-dsh-0.1.7-alpha.1-adaptation.md",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "文档中的点号标识符（宿主会话投影 API 名 等），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-09-22-dsh-0.1.7-alpha.1-adaptation.md",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 65,
+      "reason": "文档中的点号标识符（宿主会话投影 API 名 等），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-09-27-agent-teams-dsh-0.1.7-adaptation.md",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-10-12-sidechat-native-surface.md",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-10-12-sidechat-native-surface.md",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "文档中的点号标识符（宿主会话投影 API 名 等），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-10-12-sidechat-native-surface.md",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 61,
+      "reason": "文档中的点号标识符（宿主会话投影 API 名 等），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-10-15-perf-steady-state.md",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/client/agent-runtime.ts",
+      "rule": "pii-service-name",
+      "scope": "history",
+      "reason": "历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/src/client/collab/native-adapter.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/collab/native-adapter.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 90,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/DiffRows.tsx",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/DiffRows.tsx",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 25,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/DiffRows.tsx",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 43,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/highlight.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/highlight.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 319,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/highlight.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 332,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/highlight.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 446,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/lang-jsonl.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/lang-jsonl.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 109,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/locales-de.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/locales-de.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 502,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/markdown-html.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/markdown-html.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 117,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/markdown-html.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 157,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/markdown-html.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 158,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/markdown-html.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 181,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/markdown-html.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 183,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/redact.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/redact.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 87,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/resource-address.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "源码注释中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/client/resource-address.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 13,
+      "reason": "源码注释中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/client/session-metrics.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/session-metrics.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 7,
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/session-metrics.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 69,
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/sidechat-transcript.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/sidechat-transcript.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 425,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/sidechat-transcript.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 497,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/sidechat-transcript.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 498,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/sidechat-transcript.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 502,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/subagent-catalog.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/subagent-catalog.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 10,
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/subagent-catalog.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 52,
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/team-projection.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/team-projection.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 8,
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/team-projection.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 71,
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/commit-message.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/commit-message.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 152,
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/context-types.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/context-types.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 384,
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/git.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/git.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 109,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/git.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 143,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/git.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 164,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/html-route.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "源码注释中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/html-route.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 13,
+      "reason": "源码注释中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/html-route.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 14,
+      "reason": "源码注释中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/html-route.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 15,
+      "reason": "源码注释中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/index.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/index.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 342,
+      "reason": "代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/sidechat-routes.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/sidechat-routes.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 182,
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/sidechat-routes.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 938,
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/team-routes.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/team-routes.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 9,
+      "reason": "点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/active-worktree.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/active-worktree.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 40,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/active-worktree.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 42,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/agent-runtime.spec.ts",
+      "rule": "pii-account-alias",
+      "scope": "history",
+      "reason": "历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/agent-runtime.spec.ts",
+      "rule": "pii-sensitive-term",
+      "scope": "history",
+      "reason": "历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/agent-runtime.spec.ts",
+      "rule": "pii-service-name",
+      "scope": "history",
+      "reason": "历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/changes-tab.spec.tsx",
+      "rule": "secret-openai-key",
+      "scope": "history",
+      "reason": "redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/changes-tab.spec.tsx",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 758,
+      "reason": "redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/changes-tab.spec.tsx",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 777,
+      "reason": "redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/changes-tab.spec.tsx",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 788,
+      "reason": "redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/changes-tab.spec.tsx",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 793,
+      "reason": "redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/collab-ui.spec.tsx",
+      "rule": "pii-account-alias",
+      "scope": "history",
+      "reason": "历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/collab-ui.spec.tsx",
+      "rule": "pii-sensitive-term",
+      "scope": "history",
+      "reason": "历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/conversation-draft.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/conversation-draft.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 97,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-aggregate-auth.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "测试夹具中的虚构 token/cookie 字面量与变量名，非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-aggregate-auth.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 14,
+      "reason": "测试夹具中的虚构 token/cookie 字面量与变量名，非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-aggregate-auth.spec.ts",
+      "rule": "secret-url-query",
+      "scope": "history",
+      "reason": "测试夹具里的虚构 token 查询参数（aggregate-test-token 等），非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-aggregate-auth.spec.ts",
+      "rule": "secret-url-query",
+      "scope": "tree",
+      "line": 14,
+      "reason": "测试夹具里的虚构 token 查询参数（aggregate-test-token 等），非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "测试夹具中的虚构 token/cookie 字面量与变量名，非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 23,
+      "reason": "测试夹具中的虚构 token/cookie 字面量与变量名，非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "history",
+      "reason": "测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 142,
+      "reason": "测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 144,
+      "reason": "测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-url-query",
+      "scope": "history",
+      "reason": "测试夹具里的虚构 token 查询参数（aggregate-test-token 等），非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-url-query",
+      "scope": "tree",
+      "line": 23,
+      "reason": "测试夹具里的虚构 token 查询参数（aggregate-test-token 等），非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/git-graph.e2e.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/git-graph.e2e.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 14,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/git-layout.e2e.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/git-layout.e2e.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 36,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/host-protocol.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "测试夹具中的虚构 token/cookie 字面量与变量名，非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/host-protocol.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 45,
+      "reason": "测试夹具中的虚构 token/cookie 字面量与变量名，非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/host.ts",
+      "rule": "secret-cookie-value",
+      "scope": "history",
+      "reason": "测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/host.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 83,
+      "reason": "测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/host.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 159,
+      "reason": "测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/tree-scroll.e2e.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/tree-scroll.e2e.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 81,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/file-navigation.spec.tsx",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-navigation.spec.tsx",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 73,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-navigation.spec.tsx",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 74,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 125,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 126,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 128,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 131,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 135,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 139,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 148,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 23,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 25,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 83,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 87,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 88,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 89,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/git-blame.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-blame.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 43,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-blame.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 78,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-blame.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 82,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-graph.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-graph.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 23,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-graph.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 106,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-remote-actions.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-remote-actions.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 29,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-remote-actions.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 31,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-suggest-route.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-suggest-route.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 52,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-suggest-route.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 54,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-suggest-route.spec.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "测试夹具中的点号标识符（如代理默认模型名），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/git-suggest-route.spec.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 169,
+      "reason": "测试夹具中的点号标识符（如代理默认模型名），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/git-worktree.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-worktree.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 11,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-worktree.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 13,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 519,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 15,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 16,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 21,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 51,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 54,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 62,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 71,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 139,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 141,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 151,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 153,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 156,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/link-intercept.spec.ts",
+      "rule": "pii-private-ip",
+      "scope": "history",
+      "reason": "测试夹具中的 RFC1918 内网地址示例（家用路由器默认网关），非真实主机"
+    },
+    {
+      "path": "packages/sidebar/tests/link-intercept.spec.ts",
+      "rule": "pii-private-ip",
+      "scope": "tree",
+      "line": 48,
+      "reason": "测试夹具中的 RFC1918 内网地址示例（家用路由器默认网关），非真实主机"
+    },
+    {
+      "path": "packages/sidebar/tests/markdown-navigation.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/markdown-navigation.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 143,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/markdown-navigation.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 190,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 10,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 11,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 12,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 16,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 17,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 22,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 28,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 74,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 76,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 77,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 83,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 84,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 87,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "redact 用例里作为输入的虚构凭据夹具，仅用于验证脱敏结果"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 33,
+      "reason": "redact 用例里作为输入的虚构凭据夹具，仅用于验证脱敏结果"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 41,
+      "reason": "redact 用例里作为输入的虚构凭据夹具，仅用于验证脱敏结果"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 64,
+      "reason": "redact 用例里作为输入的虚构凭据夹具，仅用于验证脱敏结果"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 65,
+      "reason": "redact 用例里作为输入的虚构凭据夹具，仅用于验证脱敏结果"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-aws-key",
+      "scope": "history",
+      "reason": "AWS 官方文档示例密钥（AKIA 前缀 + 固定的 EXAMPLE 后缀），属虚构夹具，仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-aws-key",
+      "scope": "tree",
+      "line": 44,
+      "reason": "AWS 官方文档示例密钥（AKIA 前缀 + 固定的 EXAMPLE 后缀），属虚构夹具，仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-aws-key",
+      "scope": "tree",
+      "line": 46,
+      "reason": "AWS 官方文档示例密钥（AKIA 前缀 + 固定的 EXAMPLE 后缀），属虚构夹具，仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-bearer",
+      "scope": "history",
+      "reason": "redact 用例里的虚构 Bearer 凭据，仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-bearer",
+      "scope": "tree",
+      "line": 50,
+      "reason": "redact 用例里的虚构 Bearer 凭据，仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-github-token",
+      "scope": "history",
+      "reason": "redact 用例里的虚构 GitHub token（ghp_ 前缀 + 纯字母占位），仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-github-token",
+      "scope": "tree",
+      "line": 64,
+      "reason": "redact 用例里的虚构 GitHub token（ghp_ 前缀 + 纯字母占位），仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-openai-key",
+      "scope": "history",
+      "reason": "redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 33,
+      "reason": "redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 37,
+      "reason": "redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 44,
+      "reason": "redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 45,
+      "reason": "redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-private-key",
+      "scope": "history",
+      "reason": "redact 用例里的虚构私钥头（BEGIN RSA PRIVATE KEY 标记，非真实密钥），仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-private-key",
+      "scope": "tree",
+      "line": 51,
+      "reason": "redact 用例里的虚构私钥头（BEGIN RSA PRIVATE KEY 标记，非真实密钥），仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/resource-address.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/resource-address.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 30,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/resource-address.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 31,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/resource-address.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 93,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 313,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 324,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 340,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 383,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 385,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 401,
+      "reason": "测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/session-path.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/session-path.spec.ts",
+      "rule": "pii-private-ip",
+      "scope": "history",
+      "reason": "历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/smoke.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/smoke.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 307,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/smoke.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 309,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/smoke.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 614,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/smoke.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 660,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/smoke.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 755,
+      "reason": "测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/tasks-page.spec.tsx",
+      "rule": "pii-account-alias",
+      "scope": "history",
+      "reason": "历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/tasks-page.spec.tsx",
+      "rule": "pii-sensitive-term",
+      "scope": "history",
+      "reason": "历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/trusted-hosts.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "history",
+      "reason": "测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/trusted-hosts.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 70,
+      "reason": "测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/open-with.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "上游通用单字母用户占位路径（用户名为单字母 u）历史用例，非个人目录；当前树已统一使用 user 占位符。"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-22-open-with-menu-design.md",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "上游通用单字母用户占位路径（用户名为单字母 u）历史用例，非个人目录；当前树已统一使用 user 占位符。"
+    },
+    {
+      "path": "packages/sidebar/tests/open-with.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "上游通用单字母用户占位路径（用户名为单字母 u）历史用例，非个人目录；当前树已统一使用 user 占位符。"
+    },
+    {
+      "path": "packages/sidebar/tests/open-external.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "上游通用单字母用户占位路径（用户名为单字母 u）历史用例，非个人目录；当前树已统一使用 user 占位符。"
+    },
+    {
+      "path": "packages/sidebar/tests/open-external-client.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "上游通用单字母用户占位路径（用户名为单字母 u）历史用例，非个人目录；当前树已统一使用 user 占位符。"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "上游通用单字母用户占位路径（用户名为单字母 u）历史用例，非个人目录；当前树已统一使用 user 占位符。"
+    },
+    {
+      "path": "package:lib/client-editor.js",
+      "rule": "pii-email",
+      "scope": "package",
+      "line": 36758,
+      "reason": "CodeMirror/Lezer LRParser 压缩状态表偶然含邮箱形态，不是邮箱或私人信息；表为依赖生成数据。"
+    },
+    {
+      "path": "package:lib/client-mermaid.js",
+      "rule": "pii-email",
+      "scope": "package",
+      "line": 44141,
+      "reason": "Mermaid 内打包 fastdom 上游作者 Wilson Page 的合法源码署名，保留原作者。"
+    },
+    {
+      "path": "package:lib/client-mermaid.js",
+      "rule": "pii-email",
+      "scope": "package",
+      "line": 44142,
+      "reason": "Mermaid 内打包 fastdom 上游作者 Kornel Lesinski 的合法源码署名，保留原作者。"
+    },
+    {
+      "path": "package:lib/client-mermaid.js",
+      "rule": "pii-sensitive-term",
+      "scope": "package",
+      "line": 194793,
+      "reason": "Mermaid Wardley 图 DEFAULT_STAGES 的首个标准演进阶段名称（指纹 81ddc8d2）；不是部署节点或内部服务引用。"
+    },
+    {
+      "path": "package:lib/client-locale.js",
+      "rule": "secret-assignment",
+      "scope": "package",
+      "line": 1319,
+      "reason": "德语 tasksNodeTokens: Token-Nutzung 翻译，非凭据。"
+    },
+    {
+      "path": "package:lib/client-mermaid.js",
+      "rule": "secret-assignment",
+      "scope": "package",
+      "line": 135761,
+      "reason": "Chevrotain MISMATCHED_TOKEN_EXCEPTION 的异常类名常量，非凭据。"
+    },
+    {
+      "path": "package:src/client/locales-de.ts",
+      "rule": "secret-assignment",
+      "scope": "package",
+      "line": 502,
+      "reason": "德语 tasksNodeTokens: Token-Nutzung 翻译，与源码已有 tree 豁免一致，非凭据。"
+    },
+    {
+      "path": "package:lib/client-mermaid.js",
+      "rule": "secret-assignment-unquoted",
+      "scope": "package",
+      "line": 136075,
+      "reason": "Chevrotain dynamicTokensEnabled: this.dynamicTokensEnabled 解析器选项字段，不含凭据。"
+    },
+    {
+      "path": "package:package.json",
+      "rule": "pii-email",
+      "scope": "package",
+      "line": 32,
+      "reason": "zemul 上游作者 package author 原始署名，按 MIT 来源要求保留。"
+    },
+    {
+      "path": "artifacts/smoke.py",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 47,
+      "reason": "临时 Cookie jar 的路径拼接代码，不是 Cookie 值。"
+    },
+    {
+      "path": "artifacts/smoke.py",
+      "rule": "secret-url-query",
+      "scope": "tree",
+      "line": 52,
+      "reason": "提取一次性本地冒烟启动链接的正则表达式，未存储或嵌入凭据。"
+    },
+    {
+      "path": "artifacts/smoke.py",
+      "rule": "secret-url-query",
+      "scope": "tree",
+      "line": 80,
+      "reason": "清除一次性启动链接凭据的正则表达式，非凭据。"
+    },
+    {
+      "path": "artifacts/smoke.py",
+      "rule": "secret-cookie-value",
+      "scope": "history",
+      "reason": "可复现冒烟工具中的临时 Cookie jar 路径与启动链接提取/脱敏正则，历史代码不含真实凭据。"
+    },
+    {
+      "path": "artifacts/smoke.py",
+      "rule": "secret-url-query",
+      "scope": "history",
+      "reason": "可复现冒烟工具中的临时 Cookie jar 路径与启动链接提取/脱敏正则，历史代码不含真实凭据。"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@tandem-dsh/agent-teams-logic",
+  "version": "0.1.0",
+  "description": "AgentTeams routing migration and authorization logic (contract sections 2 and 4).",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test \"test/**/*.test.ts\""
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@tandem-dsh/agent-teams-contracts": "workspace:*"
+  }
+}

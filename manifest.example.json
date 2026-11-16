@@ -1,0 +1,62 @@
+{
+  "schema": "tandem-manifest/v1",
+  "dshVersion": ">=0.1.0",
+  "updatedAt": "2026-11-14T18:24:26.556634+00:00",
+  "components": [
+    {
+      "name": "tandem-core",
+      "kind": "core",
+      "package": "@tandem-dsh/core",
+      "version": "0.1.0",
+      "artifact": "tandem-core-0.1.0.tar.gz",
+      "url": "https://github.com/HypoxanthineOvO/Tandem-Core/releases/download/v0.1.0/tandem-core-0.1.0.tar.gz",
+      "sha256": "8c008bd18c74bd5b9b04642aaa3d8a3b978c5d5a8d06857bd64362619d1b2372",
+      "root": "tandem-core-0.1.0",
+      "install": [
+        [
+          "pnpm",
+          "install",
+          "--frozen-lockfile"
+        ]
+      ],
+      "cli": [
+        "{prefix}/bin/dsh"
+      ]
+    },
+    {
+      "name": "tandem-agent-teams",
+      "package": "@tandem-dsh/agent-teams",
+      "version": "0.1.0",
+      "artifact": "tandem-dsh-agent-teams-0.1.0.tgz",
+      "url": "https://github.com/HypoxanthineOvO/Tandem/releases/download/v0.1.0/tandem-dsh-agent-teams-0.1.0.tgz",
+      "sha256": "f65a8f0668048212ff239381cac57bb3fa5dd77a597a7ec904f36e8e2d912023"
+    },
+    {
+      "name": "tandem-sidebar",
+      "package": "@tandem-dsh/sidebar",
+      "version": "0.1.0",
+      "artifact": "tandem-dsh-sidebar-0.1.0.tgz",
+      "url": "https://github.com/HypoxanthineOvO/Tandem/releases/download/v0.1.0/tandem-dsh-sidebar-0.1.0.tgz",
+      "sha256": "64dc2c4a169ef3bce6b4e48273e222c5168916da2b7bd66c9f73e5cef840a002",
+      "upstream": "https://github.com/omdsh-dev/dsh-plugin-better-sidebar"
+    },
+    {
+      "name": "tandem-sidebar-audio",
+      "package": "@tandem-dsh/sidebar-audio",
+      "version": "0.1.0",
+      "artifact": "tandem-dsh-sidebar-audio-0.1.0.tgz",
+      "url": "https://github.com/HypoxanthineOvO/Tandem/releases/download/v0.1.0/tandem-dsh-sidebar-audio-0.1.0.tgz",
+      "sha256": "2efe3d2f7e816227cf2cf7c70b7961f01654d1cb304845811f38c15ddbb21d12",
+      "upstream": "https://github.com/HuanLinOTO/dsh-plugin-better-sidebar-plugin-audio"
+    },
+    {
+      "name": "tandem-sidebar-video",
+      "package": "@tandem-dsh/sidebar-video",
+      "version": "0.1.0",
+      "artifact": "tandem-dsh-sidebar-video-0.1.0.tgz",
+      "url": "https://github.com/HypoxanthineOvO/Tandem/releases/download/v0.1.0/tandem-dsh-sidebar-video-0.1.0.tgz",
+      "sha256": "dc936ecc6867285f95b4b792275bc1818bcf0138f2ffead43094f02d46eff4b2",
+      "upstream": "https://github.com/zemul/dsh-video-preview"
+    }
+  ]
+}

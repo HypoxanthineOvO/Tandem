@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Fill release hashes from local artifacts; atomically update the manifest."""
+import argparse
+import hashlib
+import json
+import os
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("artifacts", type=Path, help="本地 tgz/tar.gz 目录")
+    parser.add_argument("--manifest", type=Path, default=Path(__file__).resolve().parent.parent / "manifest.lock.json")
+    args = parser.parse_args()
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    for component in manifest["components"]:
+        name = component["artifact"]
+        if Path(name).name != name or name in (".", ".."):
+            parser.error("artifact 必须为文件名")
+        with (args.artifacts / name).open("rb") as stream:
+            component["sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
+        for platform in component.get("platformArtifacts", {}).values():
+            if platform and platform.get("artifact") == name:
+                platform["sha256"] = component["sha256"]
+        print(f"{name}: {component['sha256']}")
+    manifest["updatedAt"] = datetime.now(timezone.utc).isoformat()
+    fd, tmp = tempfile.mkstemp(prefix=".manifest-", dir=args.manifest.resolve().parent)
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        json.dump(manifest, stream, ensure_ascii=False, indent=2)
+        stream.write("\n")
+    os.replace(tmp, args.manifest)
+
+
+if __name__ == "__main__":
+    main()

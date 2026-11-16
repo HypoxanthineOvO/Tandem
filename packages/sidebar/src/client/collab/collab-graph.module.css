@@ -1,0 +1,168 @@
+/*
+ * “协作情况”图模式。卡片内部的字号、颜色、状态文字、模型标签全部复用树模式
+ * （collab.module.css 的 .title / .roleHint / .state / .meta / .line3 …），这里只管
+ * 卡片外框、分支线和嵌套容器。颜色只用 --dsw-* / --ds-* 令牌。几何常量见 GRAPH-SPEC.md。
+ *
+ * 分支图几何（px）：卡片边框 1、上内边距 6、左内边距 8 → 状态图标中心 (16, 16)。
+ * 下级区 margin-left 15 + padding-left 13 → 每层缩进 28，竖干在父卡片 x = 15 处（1px 宽，中心 15.5）。
+ * 每个槽位 padding-top 8 → 肘线水平段中心 y = 8 + 16 = 24；折叠条高 26 → 中心 y = 8 + 13 = 21。
+ */
+
+.graph {
+  --g-trunk: var(--dsw-alias-border-l3);
+  --g-tray: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent);
+  --g-card: var(--dsw-alias-bg-layer-3);
+  min-height: 100%;
+  box-sizing: border-box;
+}
+.graphBranch { padding: 8px 10px 16px 8px; }
+.graphNest { padding: 12px 14px 20px; }
+
+/* ── 卡片（两种形态共用） ───────────────────── */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 8px 7px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--g-card);
+  cursor: pointer;
+  outline: none;
+  transition: border-color var(--ds-transition-duration-fast) var(--ds-ease-in-out), background var(--ds-transition-duration-fast) var(--ds-ease-in-out);
+}
+.card:hover { border-color: var(--dsw-alias-border-l4); background-image: linear-gradient(var(--dsw-alias-interactive-bg-hover), var(--dsw-alias-interactive-bg-hover)); }
+.card:focus-visible { box-shadow: 0 0 0 2px var(--dsw-alias-interactive-bg-hover-accent); }
+.card:hover .cMore, .card:focus-within .cMore, .cardSelected .cMore { opacity: 1; }
+.cardSelected, .cardSelected:hover {
+  border-color: var(--dsw-alias-label-primary);
+  background-image: linear-gradient(var(--dsw-alias-interactive-bg-active), var(--dsw-alias-interactive-bg-active));
+}
+.cardCurrent::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 0 1px 1px 0;
+  background: var(--dsw-alias-label-primary);
+}
+.cardAsk { border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 55%, transparent); background-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 9%, var(--g-card)); }
+.cardAskParent { border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 55%, transparent); }
+.cardError { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, transparent); }
+.cardSettled { background-color: transparent; border-color: var(--dsw-alias-border-l1); }
+
+.cLine1 { display: flex; align-items: center; gap: 6px; min-width: 0; height: 18px; }
+.cGlyph { display: flex; flex: none; margin-right: 2px; }
+.cIndent { padding-left: 22px; }
+.cMore { margin-left: -2px; }
+.cProgress { margin-left: auto; padding-top: 0; padding-bottom: 0; line-height: 15px; }
+
+/* ── 分支图（< 720px） ──────────────────────── */
+.bNode { position: relative; min-width: 0; }
+.bKids { position: relative; margin-left: 15px; padding-left: 13px; }
+.bSlot { position: relative; padding-top: 8px; --g-elbow-top: 14px; }
+.bSlotFold { --g-elbow-top: 11px; }
+/* 竖干：每个槽位画自己那一段；最后一个槽位只画到肘线起点。 */
+.bSlot::before {
+  content: '';
+  position: absolute;
+  left: -13px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--g-trunk);
+}
+.bSlotLast::before { bottom: auto; height: var(--g-elbow-top); }
+/* “问上级”的那段竖干：从父卡片一直到发问的下级。 */
+.bAskThrough::after, .bAskEnd::after {
+  content: '';
+  position: absolute;
+  left: -13.5px;
+  top: 0;
+  width: 2px;
+  background: var(--dsw-alias-state-warn-primary);
+}
+.bAskThrough::after { bottom: 0; }
+.bAskEnd::after { height: var(--g-elbow-top); }
+
+/* 肘线：竖 10px + 圆角 7px + 横到卡片左边。颜色 = 子节点状态。 */
+.bElbow {
+  position: absolute;
+  z-index: 1;
+  left: -13px;
+  top: var(--g-elbow-top);
+  width: 13px;
+  height: 11px;
+  box-sizing: border-box;
+  border-left: 1.5px solid var(--g-edge, var(--g-trunk));
+  border-bottom: 1.5px solid var(--g-edge, var(--g-trunk));
+  border-bottom-left-radius: 7px;
+  pointer-events: none;
+}
+.bElbow[data-edge='active'] { --g-edge: var(--dsw-alias-state-business-primary); }
+.bElbow[data-edge='ask'] { --g-edge: var(--dsw-alias-state-warn-primary); border-width: 0 0 2px 2px; left: -13.5px; }
+.bElbow[data-edge='error'] { --g-edge: var(--dsw-alias-state-error-primary); }
+.bElbow[data-edge='idle'] { --g-edge: var(--dsw-alias-label-tertiary); }
+.bElbow[data-edge='queued'] { --g-edge: var(--dsw-alias-label-tertiary); border-width: 0 0 1px 1px; border-style: dashed; border-bottom-left-radius: 0; }
+.bElbow[data-edge='settled'] { --g-edge: var(--dsw-alias-border-l4); }
+.bElbow[data-edge='fold'] { --g-edge: var(--dsw-alias-border-l4); }
+
+/* ── 嵌套卡片（≥ 720px） ─────────────────────── */
+.nBox {
+  min-width: 0;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--g-tray);
+}
+.nBoxRoot { border-radius: 12px; background: transparent; }
+.nBoxAsk { border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 55%, transparent); }
+.nBoxAsk > .card-header { background-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 9%, transparent); }
+.nBoxSelected { border-color: var(--dsw-alias-label-primary); }
+
+.card-header {
+  padding: 9px 12px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 9px 9px 0 0;
+  background-color: transparent;
+}
+.card-header:hover { border-color: var(--dsw-alias-border-l1); }
+.card-header.cardSelected { border-color: var(--dsw-alias-border-l1); }
+.card-header.cardCurrent::before { left: 0; }
+
+.nBody { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; }
+.nBoxRoot > .nBody { gap: 10px; padding: 10px 12px 12px; }
+.nCaption { padding: 0 2px; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }
+.nCols { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 12px; align-items: start; }
+.nGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); gap: 8px; }
+.nGrid > .fold { grid-column: 1 / -1; }
+.nTileWrap { display: flex; min-width: 0; }
+.nTileWrap > .card { flex: 1; }
+.card-tile { padding: 7px 9px 8px; }
+
+/* ── 折叠汇总节点 ───────────────────────────── */
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 8px 0 10px;
+  border: 1px dashed var(--dsw-alias-border-l4);
+  border-radius: 6px;
+  cursor: pointer;
+  font: var(--dsw-font-xxxs-11);
+  color: var(--dsw-alias-label-tertiary);
+  outline: none;
+}
+.fold:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
+.fold:focus-visible { box-shadow: 0 0 0 2px var(--dsw-alias-interactive-bg-hover-accent); }
+.foldLabel { flex: none; font: var(--dsw-font-xxxs-strong-11); color: var(--dsw-alias-state-success-primary); }
+.foldPreview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foldChevron { flex: none; margin-left: auto; transition: transform var(--ds-transition-duration) var(--ds-ease-in-out); }
+.foldChevronOpen { transform: rotate(90deg); }
+

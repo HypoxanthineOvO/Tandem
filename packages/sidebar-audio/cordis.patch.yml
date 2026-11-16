@@ -1,0 +1,3 @@
+- insert:
+    - id: hypo-audio-preview
+      name: '@tandem-dsh/sidebar-audio'

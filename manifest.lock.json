@@ -1,0 +1,90 @@
+{
+  "schema": "tandem-manifest/v1",
+  "dshVersion": ">=0.1.0",
+  "updatedAt": "2026-11-15T19:23:54.426459+00:00",
+  "components": [
+    {
+      "name": "tandem-core",
+      "kind": "core",
+      "package": "@tandem-dsh/core",
+      "version": "0.1.0",
+      "artifact": "tandem-core-0.1.0-linux-x64.tar.gz",
+      "url": "https://github.com/HypoxanthineOvO/Tandem-Core/releases/download/v0.1.0/tandem-core-0.1.0-linux-x64.tar.gz",
+      "sha256": "5a5c417d80b387bf372f9140733ee56661fe5cfdd611deb1b348290271a5f147",
+      "root": "tandem-core-0.1.0",
+      "install": [
+        [
+          "pnpm",
+          "install",
+          "--filter",
+          "@deepseek-ai/dsh...",
+          "--frozen-lockfile",
+          "--ignore-scripts"
+        ]
+      ],
+      "postInstall": [
+        {
+          "command": "node",
+          "args": [
+            "packages/subprocess/subprocess-local/scripts/ensure-spawn-helper.mjs"
+          ]
+        }
+      ],
+      "entrypoint": "apps/cli/lib/bin.js",
+      "platformArtifacts": {
+        "linux-x64": {
+          "artifact": "tandem-core-0.1.0-linux-x64.tar.gz",
+          "url": "https://github.com/HypoxanthineOvO/Tandem-Core/releases/download/v0.1.0/tandem-core-0.1.0-linux-x64.tar.gz",
+          "sha256": "5a5c417d80b387bf372f9140733ee56661fe5cfdd611deb1b348290271a5f147"
+        },
+        "linux-arm64": null,
+        "darwin-arm64": {
+          "artifact": "tandem-core-0.1.0-darwin-arm64.tar.gz",
+          "url": "https://github.com/HypoxanthineOvO/Tandem-Core/releases/download/v0.1.0/tandem-core-0.1.0-darwin-arm64.tar.gz",
+          "sha256": "06919694848cb84bec9cc602d6b31ccf88042f0eaa7a5d537a7233c5a6f6f94a"
+        },
+        "darwin-x64": null,
+        "win32-x64": {
+          "artifact": "tandem-core-0.1.0-win32-x64.tar.gz",
+          "url": "https://github.com/HypoxanthineOvO/Tandem-Core/releases/download/v0.1.0/tandem-core-0.1.0-win32-x64.tar.gz",
+          "sha256": "356c4e5f19214ac8734507365eb211e45429be20b081e23082adb334b82b598d"
+        }
+      }
+    },
+    {
+      "name": "tandem-agent-teams",
+      "package": "@tandem-dsh/agent-teams",
+      "version": "0.1.0",
+      "artifact": "tandem-dsh-agent-teams-0.1.0.tgz",
+      "url": "https://github.com/HypoxanthineOvO/Tandem/releases/download/v0.1.0/tandem-dsh-agent-teams-0.1.0.tgz",
+      "sha256": "b672090df40748730a78c2abd75185d8848c29c55a1a97d7951cf641afb6cb22"
+    },
+    {
+      "name": "tandem-sidebar",
+      "package": "@tandem-dsh/sidebar",
+      "version": "0.1.0",
+      "artifact": "tandem-dsh-sidebar-0.1.0.tgz",
+      "url": "https://github.com/HypoxanthineOvO/Tandem/releases/download/v0.1.0/tandem-dsh-sidebar-0.1.0.tgz",
+      "sha256": "17cd19980be5f0c464d45de2d638cc0c34fb8a1780a993e723ac42a371048599",
+      "upstream": "https://github.com/omdsh-dev/dsh-plugin-better-sidebar"
+    },
+    {
+      "name": "tandem-sidebar-audio",
+      "package": "@tandem-dsh/sidebar-audio",
+      "version": "0.1.0",
+      "artifact": "tandem-dsh-sidebar-audio-0.1.0.tgz",
+      "url": "https://github.com/HypoxanthineOvO/Tandem/releases/download/v0.1.0/tandem-dsh-sidebar-audio-0.1.0.tgz",
+      "sha256": "f40f3eab91ad724a84f3deed9c3a2b2c90286554274a992fa2157010432f580b",
+      "upstream": "https://github.com/HuanLinOTO/dsh-plugin-better-sidebar-plugin-audio"
+    },
+    {
+      "name": "tandem-sidebar-video",
+      "package": "@tandem-dsh/sidebar-video",
+      "version": "0.1.0",
+      "artifact": "tandem-dsh-sidebar-video-0.1.0.tgz",
+      "url": "https://github.com/HypoxanthineOvO/Tandem/releases/download/v0.1.0/tandem-dsh-sidebar-video-0.1.0.tgz",
+      "sha256": "de2d36c45e61cafbb2a17d1f1a78d43a6c0d0c5462357eb5cb774308e08365b9",
+      "upstream": "https://github.com/zemul/dsh-video-preview"
+    }
+  ]
+}

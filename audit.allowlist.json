@@ -1,0 +1,2140 @@
+{
+  "$comment": "Hypo-DSH 总仓库自身的审核白名单。每条精确到文件+规则 id；目录/通配一律不允许。",
+  "allow": [
+    {
+      "path": "tools/audit/rules.json",
+      "rule": "pii-service-name",
+      "scope": "both",
+      "reason": "审核规则文件本身包含内部服务名检测模式的字面量，自引用属预期",
+      "author": "oss-bootstrap",
+      "date": "2026-11-11"
+    },
+    {
+      "path": "tools/audit/rules.json",
+      "rule": "secret-url-userinfo",
+      "scope": "both",
+      "reason": "规则描述文字中的示例 scheme://user:pass@ 被自身规则命中，自引用属预期",
+      "author": "oss-bootstrap",
+      "date": "2026-11-11"
+    },
+    {
+      "path": "tools/audit/rules.json",
+      "rule": "hygiene-placeholder",
+      "scope": "both",
+      "reason": "规则描述文字中的 {{UPPER_CASE}} 示例被自身规则命中，自引用属预期",
+      "author": "oss-bootstrap",
+      "date": "2026-11-11"
+    },
+    {
+      "path": "audit.allowlist.json",
+      "rule": "secret-url-userinfo",
+      "scope": "both",
+      "reason": "白名单理由文字引用了上述自引用示例，属二级自引用，无真实凭据",
+      "author": "oss-bootstrap",
+      "date": "2026-11-11"
+    },
+    {
+      "path": "audit.allowlist.json",
+      "rule": "hygiene-placeholder",
+      "scope": "both",
+      "reason": "白名单理由文字引用了上述自引用示例，属二级自引用，非未替换占位符",
+      "author": "oss-bootstrap",
+      "date": "2026-11-11"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "pii-email",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构邮箱（example.invalid 域），非真实个人信息",
+      "author": "oss-bootstrap",
+      "date": "2026-11-11"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "hygiene-placeholder",
+      "scope": "both",
+      "reason": "回归测试夹具中的 {{UPPER_CASE}} 占位符样例，非未替换的模板",
+      "author": "oss-bootstrap",
+      "date": "2026-11-11"
+    },
+    {
+      "path": "tools/audit/sensitive-terms.example.txt",
+      "rule": "pii-email",
+      "scope": "both",
+      "reason": "敏感词清单格式示例中的虚构邮箱（example.invalid 域）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-11"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "secret-assignment",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "secret-assignment-unquoted",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "secret-cookie-value",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "secret-dotted-keypair",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "secret-jwt",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "secret-private-key",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "secret-url-query",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "secret-url-userinfo",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "pii-home-path",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "pii-local-port",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "pii-private-ip",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "pii-private-ipv6",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "pii-public-ip",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/run_tests.py",
+      "rule": "pii-sensitive-term",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "tools/audit/sensitive-terms.example.txt",
+      "rule": "pii-sensitive-term",
+      "scope": "both",
+      "reason": "回归测试夹具中的虚构值（拼接构造，非真实凭据/个人信息）",
+      "author": "oss-bootstrap",
+      "date": "2026-11-12"
+    },
+    {
+      "path": "packages/sidebar-audio/src/client/theme.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar-audio/src/client/theme.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 91,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "scripts/verify-posix-lifecycle.mjs",
+      "rule": "secret-cookie-value",
+      "scope": "history",
+      "reason": "curl cookie-jar 文件路径参数（-c/-b cookies），测试临时目录内的临时文件，非 cookie 值"
+    },
+    {
+      "path": "scripts/verify-posix-lifecycle.mjs",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 46,
+      "reason": "curl cookie-jar 文件路径参数（-c/-b cookies），测试临时目录内的临时文件，非 cookie 值"
+    },
+    {
+      "path": "packages/sidebar-audio/tests/audio-route.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar-audio/tests/audio-route.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 11,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar-audio/tests/audio-route.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 25,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar-audio/tests/audio-route.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 47,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar-video/package.json",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 上游包作者署名（sidebar-video fork 自 zemul/dsh-video-preview，MIT 署名要求）"
+    },
+    {
+      "path": "packages/sidebar-video/package.json",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 32,
+      "reason": "Inherited source audit exception: 上游包作者署名（sidebar-video fork 自 zemul/dsh-video-preview，MIT 署名要求）"
+    },
+    {
+      "path": "packages/sidebar/docs/host-contracts.md",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 文档中的点号标识符（宿主会话投影 API 名 等），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/docs/host-contracts.md",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 23,
+      "reason": "Inherited source audit exception: 文档中的点号标识符（宿主会话投影 API 名 等），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-11-html-browser-builtins-design.md",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-11-html-browser-builtins-design.md",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 44,
+      "reason": "Inherited source audit exception: 文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-11-html-browser-builtins-design.md",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 45,
+      "reason": "Inherited source audit exception: 文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-11-html-browser-builtins-design.md",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 46,
+      "reason": "Inherited source audit exception: 文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-23-bug-pr-merge-train.md",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 上游设计史文档中的贡献者署名（上游 PR 记录），非本仓库维护者邮箱"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-23-bug-pr-merge-train.md",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 16,
+      "reason": "Inherited source audit exception: 上游设计史文档中的贡献者署名（上游 PR 记录），非本仓库维护者邮箱"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-23-bug-pr-merge-train.md",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 231,
+      "reason": "Inherited source audit exception: 上游设计史文档中的贡献者署名（上游 PR 记录），非本仓库维护者邮箱"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-31-perf-optimization.md",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-09-22-dsh-0.1.7-alpha.1-adaptation.md",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 文档中的点号标识符（宿主会话投影 API 名 等），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-09-22-dsh-0.1.7-alpha.1-adaptation.md",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 65,
+      "reason": "Inherited source audit exception: 文档中的点号标识符（宿主会话投影 API 名 等），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-09-27-agent-teams-dsh-0.1.7-adaptation.md",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-10-12-sidechat-native-surface.md",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-10-12-sidechat-native-surface.md",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 文档中的点号标识符（宿主会话投影 API 名 等），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-10-12-sidechat-native-surface.md",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 61,
+      "reason": "Inherited source audit exception: 文档中的点号标识符（宿主会话投影 API 名 等），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-10-15-perf-steady-state.md",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 文档中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/client/agent-runtime.ts",
+      "rule": "pii-service-name",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/src/client/collab/native-adapter.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/collab/native-adapter.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 90,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/DiffRows.tsx",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/DiffRows.tsx",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 25,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/DiffRows.tsx",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 43,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/highlight.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/highlight.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 319,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/highlight.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 332,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/diff/highlight.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 446,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/lang-jsonl.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/lang-jsonl.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 109,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/locales-de.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/locales-de.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 502,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/markdown-html.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/markdown-html.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 117,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/markdown-html.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 157,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/markdown-html.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 158,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/markdown-html.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 181,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/markdown-html.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 183,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/redact.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/redact.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 87,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/resource-address.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 源码注释中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/client/resource-address.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 13,
+      "reason": "Inherited source audit exception: 源码注释中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/client/session-metrics.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/session-metrics.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 7,
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/session-metrics.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 69,
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/sidechat-transcript.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/sidechat-transcript.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 425,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/sidechat-transcript.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 497,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/sidechat-transcript.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 498,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/sidechat-transcript.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 502,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/client/subagent-catalog.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/subagent-catalog.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 10,
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/subagent-catalog.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 52,
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/team-projection.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/team-projection.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 8,
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/team-projection.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 71,
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/commit-message.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/commit-message.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 152,
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/context-types.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/context-types.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 384,
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/git.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/git.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 109,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/git.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 143,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/git.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 164,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/html-route.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 源码注释中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/html-route.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 13,
+      "reason": "Inherited source audit exception: 源码注释中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/html-route.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 14,
+      "reason": "Inherited source audit exception: 源码注释中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/html-route.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 15,
+      "reason": "Inherited source audit exception: 源码注释中的通用示例占位路径（形如 /Users/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/src/index.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/index.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 342,
+      "reason": "Inherited source audit exception: 代码标识符误报（tokens、TOKEN_MAP、maxTokens 等标识符/字段名），不是凭据赋值"
+    },
+    {
+      "path": "packages/sidebar/src/sidechat-routes.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/sidechat-routes.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 182,
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/sidechat-routes.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 938,
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/team-routes.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/src/team-routes.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 9,
+      "reason": "Inherited source audit exception: 点号标识符误报（宿主会话投影 API 名 等 API 名称），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/active-worktree.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/active-worktree.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 40,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/active-worktree.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 42,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/agent-runtime.spec.ts",
+      "rule": "pii-account-alias",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/agent-runtime.spec.ts",
+      "rule": "pii-sensitive-term",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/agent-runtime.spec.ts",
+      "rule": "pii-service-name",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/changes-tab.spec.tsx",
+      "rule": "secret-openai-key",
+      "scope": "history",
+      "reason": "Inherited source audit exception: redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/changes-tab.spec.tsx",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 758,
+      "reason": "Inherited source audit exception: redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/changes-tab.spec.tsx",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 777,
+      "reason": "Inherited source audit exception: redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/changes-tab.spec.tsx",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 788,
+      "reason": "Inherited source audit exception: redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/changes-tab.spec.tsx",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 793,
+      "reason": "Inherited source audit exception: redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/collab-ui.spec.tsx",
+      "rule": "pii-account-alias",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/collab-ui.spec.tsx",
+      "rule": "pii-sensitive-term",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/conversation-draft.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/conversation-draft.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 97,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-aggregate-auth.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具中的虚构 token/cookie 字面量与变量名，非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-aggregate-auth.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 14,
+      "reason": "Inherited source audit exception: 测试夹具中的虚构 token/cookie 字面量与变量名，非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-aggregate-auth.spec.ts",
+      "rule": "secret-url-query",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 token 查询参数（aggregate-test-token 等），非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-aggregate-auth.spec.ts",
+      "rule": "secret-url-query",
+      "scope": "tree",
+      "line": 14,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 token 查询参数（aggregate-test-token 等），非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具中的虚构 token/cookie 字面量与变量名，非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 23,
+      "reason": "Inherited source audit exception: 测试夹具中的虚构 token/cookie 字面量与变量名，非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 142,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 144,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-url-query",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 token 查询参数（aggregate-test-token 等），非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e-host-protocol.spec.ts",
+      "rule": "secret-url-query",
+      "scope": "tree",
+      "line": 23,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 token 查询参数（aggregate-test-token 等），非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/git-graph.e2e.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/git-graph.e2e.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 14,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/git-layout.e2e.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/git-layout.e2e.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 36,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/host-protocol.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具中的虚构 token/cookie 字面量与变量名，非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/host-protocol.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 45,
+      "reason": "Inherited source audit exception: 测试夹具中的虚构 token/cookie 字面量与变量名，非真实凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/host.ts",
+      "rule": "secret-cookie-value",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/host.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 83,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/host.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 159,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/tree-scroll.e2e.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/e2e/tree-scroll.e2e.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 81,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/file-navigation.spec.tsx",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-navigation.spec.tsx",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 73,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-navigation.spec.tsx",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 74,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 125,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 126,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 128,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 131,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 135,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 139,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/file-tree-compact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 148,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 23,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 25,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 83,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 87,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 88,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/fs-tree.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 89,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/git-blame.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-blame.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 43,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-blame.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 78,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-blame.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 82,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-graph.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-graph.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 23,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-graph.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 106,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-remote-actions.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-remote-actions.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 29,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-remote-actions.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 31,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-suggest-route.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-suggest-route.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 52,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-suggest-route.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 54,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-suggest-route.spec.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具中的点号标识符（如代理默认模型名），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/git-suggest-route.spec.ts",
+      "rule": "secret-dotted-keypair",
+      "scope": "tree",
+      "line": 169,
+      "reason": "Inherited source audit exception: 测试夹具中的点号标识符（如代理默认模型名），不是 id.secret 形态的凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/git-worktree.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-worktree.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 11,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git-worktree.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 13,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/git.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 519,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 15,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 16,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 21,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 51,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 54,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 62,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 71,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 139,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 141,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 151,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 153,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/html-route.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 156,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/link-intercept.spec.ts",
+      "rule": "pii-private-ip",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具中的 RFC1918 内网地址示例（家用路由器默认网关），非真实主机"
+    },
+    {
+      "path": "packages/sidebar/tests/link-intercept.spec.ts",
+      "rule": "pii-private-ip",
+      "scope": "tree",
+      "line": 48,
+      "reason": "Inherited source audit exception: 测试夹具中的 RFC1918 内网地址示例（家用路由器默认网关），非真实主机"
+    },
+    {
+      "path": "packages/sidebar/tests/markdown-navigation.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/markdown-navigation.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 143,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/markdown-navigation.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 190,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构邮箱（.invalid/.test 保留域名或 example.com 示例域名），非真实地址"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 10,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 11,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 12,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 16,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 17,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 22,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 28,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 74,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 76,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 77,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 83,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 84,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/paths.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 87,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "history",
+      "reason": "Inherited source audit exception: redact 用例里作为输入的虚构凭据夹具，仅用于验证脱敏结果"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 33,
+      "reason": "Inherited source audit exception: redact 用例里作为输入的虚构凭据夹具，仅用于验证脱敏结果"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 41,
+      "reason": "Inherited source audit exception: redact 用例里作为输入的虚构凭据夹具，仅用于验证脱敏结果"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 64,
+      "reason": "Inherited source audit exception: redact 用例里作为输入的虚构凭据夹具，仅用于验证脱敏结果"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "line": 65,
+      "reason": "Inherited source audit exception: redact 用例里作为输入的虚构凭据夹具，仅用于验证脱敏结果"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-aws-key",
+      "scope": "history",
+      "reason": "Inherited source audit exception: AWS 官方文档示例密钥（AKIA 前缀 + 固定的 EXAMPLE 后缀），属虚构夹具，仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-aws-key",
+      "scope": "tree",
+      "line": 44,
+      "reason": "Inherited source audit exception: AWS 官方文档示例密钥（AKIA 前缀 + 固定的 EXAMPLE 后缀），属虚构夹具，仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-aws-key",
+      "scope": "tree",
+      "line": 46,
+      "reason": "Inherited source audit exception: AWS 官方文档示例密钥（AKIA 前缀 + 固定的 EXAMPLE 后缀），属虚构夹具，仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-bearer",
+      "scope": "history",
+      "reason": "Inherited source audit exception: redact 用例里的虚构 Bearer 凭据，仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-bearer",
+      "scope": "tree",
+      "line": 50,
+      "reason": "Inherited source audit exception: redact 用例里的虚构 Bearer 凭据，仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-github-token",
+      "scope": "history",
+      "reason": "Inherited source audit exception: redact 用例里的虚构 GitHub token（ghp_ 前缀 + 纯字母占位），仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-github-token",
+      "scope": "tree",
+      "line": 64,
+      "reason": "Inherited source audit exception: redact 用例里的虚构 GitHub token（ghp_ 前缀 + 纯字母占位），仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-openai-key",
+      "scope": "history",
+      "reason": "Inherited source audit exception: redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 33,
+      "reason": "Inherited source audit exception: redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 37,
+      "reason": "Inherited source audit exception: redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 44,
+      "reason": "Inherited source audit exception: redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 45,
+      "reason": "Inherited source audit exception: redact/changes-tab 用例里的虚构 OpenAI 风格密钥夹具（sk- 前缀 + 纯字母占位），仅用于验证脱敏显示"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-private-key",
+      "scope": "history",
+      "reason": "Inherited source audit exception: redact 用例里的虚构私钥头（BEGIN RSA PRIVATE KEY 标记，非真实密钥），仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "secret-private-key",
+      "scope": "tree",
+      "line": 51,
+      "reason": "Inherited source audit exception: redact 用例里的虚构私钥头（BEGIN RSA PRIVATE KEY 标记，非真实密钥），仅验证脱敏"
+    },
+    {
+      "path": "packages/sidebar/tests/resource-address.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/resource-address.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 30,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/resource-address.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 31,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/resource-address.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 93,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 313,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 324,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 340,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 383,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 385,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/search-engines.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "tree",
+      "line": 401,
+      "reason": "Inherited source audit exception: 测试夹具里的通用占位路径（形如 /Users/<user>、/home/<user>），非真实用户目录"
+    },
+    {
+      "path": "packages/sidebar/tests/session-path.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/session-path.spec.ts",
+      "rule": "pii-private-ip",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/smoke.spec.ts",
+      "rule": "pii-email",
+      "scope": "history",
+      "reason": "Synthetic reserved-invalid-domain identities in isolated Git fixtures; not a person or operational account."
+    },
+    {
+      "path": "packages/sidebar/tests/smoke.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 307,
+      "reason": "Synthetic reserved-invalid-domain identities in isolated Git fixtures; not a person or operational account."
+    },
+    {
+      "path": "packages/sidebar/tests/smoke.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 309,
+      "reason": "Synthetic reserved-invalid-domain identities in isolated Git fixtures; not a person or operational account."
+    },
+    {
+      "path": "packages/sidebar/tests/smoke.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 614,
+      "reason": "Synthetic reserved-invalid-domain identities in isolated Git fixtures; not a person or operational account."
+    },
+    {
+      "path": "packages/sidebar/tests/smoke.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 660,
+      "reason": "Synthetic reserved-invalid-domain identities in isolated Git fixtures; not a person or operational account."
+    },
+    {
+      "path": "packages/sidebar/tests/smoke.spec.ts",
+      "rule": "pii-email",
+      "scope": "tree",
+      "line": 755,
+      "reason": "Synthetic reserved-invalid-domain identities in isolated Git fixtures; not a person or operational account."
+    },
+    {
+      "path": "packages/sidebar/tests/tasks-page.spec.tsx",
+      "rule": "pii-account-alias",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/tasks-page.spec.tsx",
+      "rule": "pii-sensitive-term",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 历史提交中的旧夹具/旧实现（真机路径、账号别名、内部服务名）；工作区已改为中性占位值，仅存于历史，彻底消除需重写历史"
+    },
+    {
+      "path": "packages/sidebar/tests/trusted-hosts.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/tests/trusted-hosts.spec.ts",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 70,
+      "reason": "Inherited source audit exception: 测试夹具里的虚构 cookie 值（native=valid、dsh-auth-abc=xyz 等），非真实会话凭据"
+    },
+    {
+      "path": "packages/sidebar/src/client/open-with.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 上游通用单字母用户占位路径（用户名为单字母 u）历史用例，非个人目录；当前树已统一使用 user 占位符。"
+    },
+    {
+      "path": "packages/sidebar/docs/plans/2026-08-22-open-with-menu-design.md",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 上游通用单字母用户占位路径（用户名为单字母 u）历史用例，非个人目录；当前树已统一使用 user 占位符。"
+    },
+    {
+      "path": "packages/sidebar/tests/open-with.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 上游通用单字母用户占位路径（用户名为单字母 u）历史用例，非个人目录；当前树已统一使用 user 占位符。"
+    },
+    {
+      "path": "packages/sidebar/tests/open-external.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 上游通用单字母用户占位路径（用户名为单字母 u）历史用例，非个人目录；当前树已统一使用 user 占位符。"
+    },
+    {
+      "path": "packages/sidebar/tests/open-external-client.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 上游通用单字母用户占位路径（用户名为单字母 u）历史用例，非个人目录；当前树已统一使用 user 占位符。"
+    },
+    {
+      "path": "packages/sidebar/tests/redact.spec.ts",
+      "rule": "pii-home-path",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 上游通用单字母用户占位路径（用户名为单字母 u）历史用例，非个人目录；当前树已统一使用 user 占位符。"
+    },
+    {
+      "path": "package:lib/client-editor.js",
+      "rule": "pii-email",
+      "scope": "package",
+      "line": 36758,
+      "reason": "Inherited source audit exception: CodeMirror/Lezer LRParser 压缩状态表偶然含邮箱形态，不是邮箱或私人信息；表为依赖生成数据。"
+    },
+    {
+      "path": "package:lib/client-mermaid.js",
+      "rule": "pii-email",
+      "scope": "package",
+      "line": 44141,
+      "reason": "Inherited source audit exception: Mermaid 内打包 fastdom 上游作者 Wilson Page 的合法源码署名，保留原作者。"
+    },
+    {
+      "path": "package:lib/client-mermaid.js",
+      "rule": "pii-email",
+      "scope": "package",
+      "line": 44142,
+      "reason": "Inherited source audit exception: Mermaid 内打包 fastdom 上游作者 Kornel Lesinski 的合法源码署名，保留原作者。"
+    },
+    {
+      "path": "package:lib/client-mermaid.js",
+      "rule": "pii-sensitive-term",
+      "scope": "package",
+      "line": 194793,
+      "reason": "Bundled Mermaid Wardley-map default stage label is a generic diagram term, not local/private provider metadata."
+    },
+    {
+      "path": "package:lib/client-locale.js",
+      "rule": "secret-assignment",
+      "scope": "package",
+      "line": 1319,
+      "reason": "Inherited source audit exception: 德语 tasksNodeTokens: Token-Nutzung 翻译，非凭据。"
+    },
+    {
+      "path": "package:lib/client-mermaid.js",
+      "rule": "secret-assignment",
+      "scope": "package",
+      "line": 135761,
+      "reason": "Inherited source audit exception: Chevrotain MISMATCHED_TOKEN_EXCEPTION 的异常类名常量，非凭据。"
+    },
+    {
+      "path": "package:src/client/locales-de.ts",
+      "rule": "secret-assignment",
+      "scope": "package",
+      "line": 502,
+      "reason": "Inherited source audit exception: 德语 tasksNodeTokens: Token-Nutzung 翻译，与源码已有 tree 豁免一致，非凭据。"
+    },
+    {
+      "path": "package:lib/client-mermaid.js",
+      "rule": "secret-assignment-unquoted",
+      "scope": "package",
+      "line": 136075,
+      "reason": "Inherited source audit exception: Chevrotain dynamicTokensEnabled: this.dynamicTokensEnabled 解析器选项字段，不含凭据。"
+    },
+    {
+      "path": "package:package.json",
+      "rule": "pii-email",
+      "scope": "package",
+      "line": 32,
+      "reason": "Inherited source audit exception: zemul 上游作者 package author 原始署名，按 MIT 来源要求保留。"
+    },
+    {
+      "path": "docs/sidebar/artifacts/smoke.py",
+      "rule": "secret-cookie-value",
+      "scope": "tree",
+      "line": 47,
+      "reason": "Inherited source audit exception: 临时 Cookie jar 的路径拼接代码，不是 Cookie 值。"
+    },
+    {
+      "path": "docs/sidebar/artifacts/smoke.py",
+      "rule": "secret-url-query",
+      "scope": "tree",
+      "line": 52,
+      "reason": "Inherited source audit exception: 提取一次性本地冒烟启动链接的正则表达式，未存储或嵌入凭据。"
+    },
+    {
+      "path": "docs/sidebar/artifacts/smoke.py",
+      "rule": "secret-url-query",
+      "scope": "tree",
+      "line": 80,
+      "reason": "Inherited source audit exception: 清除一次性启动链接凭据的正则表达式，非凭据。"
+    },
+    {
+      "path": "docs/sidebar/artifacts/smoke.py",
+      "rule": "secret-cookie-value",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 可复现冒烟工具中的临时 Cookie jar 路径与启动链接提取/脱敏正则，历史代码不含真实凭据。"
+    },
+    {
+      "path": "docs/sidebar/artifacts/smoke.py",
+      "rule": "secret-url-query",
+      "scope": "history",
+      "reason": "Inherited source audit exception: 可复现冒烟工具中的临时 Cookie jar 路径与启动链接提取/脱敏正则，历史代码不含真实凭据。"
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/tandem-launch-60s-1080p.mp4",
+      "reason": "Requested final promotional media; original rendered asset retained, expected size over 1 MiB, not a dependency/build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/tandem-x-cut-30s-1080p.mp4",
+      "reason": "Requested final promotional media; original rendered asset retained, expected size over 1 MiB, not a dependency/build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/posters/tandem-x-1-mix.png",
+      "reason": "Requested final promotional media; original rendered asset retained, expected size over 1 MiB, not a dependency/build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/posters/tandem-x-2-drag.png",
+      "reason": "Requested final promotional media; original rendered asset retained, expected size over 1 MiB, not a dependency/build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/posters/tandem-x-3-org.png",
+      "reason": "Requested final promotional media; original rendered asset retained, expected size over 1 MiB, not a dependency/build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/posters/tandem-x-4-stepin.png",
+      "reason": "Requested final promotional media; original rendered asset retained, expected size over 1 MiB, not a dependency/build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/posters/tandem-x-5-workflow.png",
+      "reason": "Requested final promotional media; original rendered asset retained, expected size over 1 MiB, not a dependency/build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/posters/tandem-x-6-hero.png",
+      "reason": "Requested final promotional media; original rendered asset retained, expected size over 1 MiB, not a dependency/build cache."
+    },
+    {
+      "rule": "pii-email",
+      "path": "docs/assets/tandem-launch-60s-1080p.mp4",
+      "reason": "Binary H.264/AAC compressed byte runs produce 6/8-character email-like false positives (scanner fingerprints 4d0b4ca4 and 3f0dd018); final supplied video is intentionally retained unchanged."
+    },
+    {
+      "rule": "secret-cookie-value",
+      "path": "scripts/manager.mjs",
+      "reason": "Code constructs a Cookie header from a response and extracts set-cookie at runtime for local health checks; these lines are expressions, not embedded credential values."
+    },
+    {
+      "rule": "pii-email",
+      "path": "packages/sidebar/tests/smoke.spec.ts",
+      "reason": "Synthetic reserved-invalid-domain identities in isolated Git fixtures; not a person or operational account."
+    },
+    {
+      "rule": "secret-cookie-value",
+      "path": "scripts/probe-installed.mjs",
+      "reason": "Local smoke probe builds its request header from a fresh Core response session; source has no literal secret value."
+    },
+    {
+      "rule": "pii-sensitive-term",
+      "path": "package:lib/client-mermaid.js",
+      "scope": "package",
+      "line": 195173,
+      "reason": "Bundled Mermaid Wardley-map default stage label is a generic diagram term, not local/private provider metadata."
+    },
+    {
+      "rule": "secret-assignment",
+      "path": "package:lib/client-mermaid.js",
+      "scope": "package",
+      "line": 136141,
+      "reason": "Bundled Chevrotain parser MISMATCHED_TOKEN_EXCEPTION constant names an exception class; token refers to syntax tokens, not authentication."
+    },
+    {
+      "rule": "secret-assignment-unquoted",
+      "path": "package:lib/client-mermaid.js",
+      "scope": "package",
+      "line": 136455,
+      "reason": "Bundled Chevrotain dynamicTokensEnabled parser flag is a property expression, not an unquoted credential value."
+    },
+    {
+      "rule": "hygiene-placeholder",
+      "path": "tools/audit/fixtures/template/README.md",
+      "reason": "Deliberately unfilled publication-template regression fixture; this fixture tests rejection when its own exact exceptions are removed."
+    },
+    {
+      "rule": "hygiene-placeholder",
+      "path": "tools/audit/fixtures/template/NOTICE.md",
+      "reason": "Deliberately unfilled publication-template regression fixture; this fixture tests rejection when its own exact exceptions are removed."
+    },
+    {
+      "rule": "hygiene-placeholder",
+      "path": "tools/audit/fixtures/template/UPSTREAM.md",
+      "reason": "Deliberately unfilled publication-template regression fixture; this fixture tests rejection when its own exact exceptions are removed."
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:13cb78c48b60",
+      "scope": "history",
+      "reason": "Immutable Git blob of a requested final promotional MP4/PNG asset; expected over 1 MiB and retained as part of the one-snapshot source import."
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:280d57296686",
+      "scope": "history",
+      "reason": "Immutable Git blob of a requested final promotional MP4/PNG asset; expected over 1 MiB and retained as part of the one-snapshot source import."
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:315673b8789f",
+      "scope": "history",
+      "reason": "Immutable Git blob of a requested final promotional MP4/PNG asset; expected over 1 MiB and retained as part of the one-snapshot source import."
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:3a891e03cde2",
+      "scope": "history",
+      "reason": "Immutable Git blob of a requested final promotional MP4/PNG asset; expected over 1 MiB and retained as part of the one-snapshot source import."
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:642e9fd56847",
+      "scope": "history",
+      "reason": "Immutable Git blob of a requested final promotional MP4/PNG asset; expected over 1 MiB and retained as part of the one-snapshot source import."
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:be5d5c038a1e",
+      "scope": "history",
+      "reason": "Immutable Git blob of a requested final promotional MP4/PNG asset; expected over 1 MiB and retained as part of the one-snapshot source import."
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:f2e3eaa49674",
+      "scope": "history",
+      "reason": "Immutable Git blob of a requested final promotional MP4/PNG asset; expected over 1 MiB and retained as part of the one-snapshot source import."
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:f9925d7a7ec4",
+      "scope": "history",
+      "reason": "Immutable Git blob of a requested final promotional MP4/PNG asset; expected over 1 MiB and retained as part of the one-snapshot source import."
+    },
+    {
+      "rule": "pii-email",
+      "path": "docs/assets/posters/tandem-x-6-hero.png",
+      "reason": "Reviewed v3 final hero: PNG has only IHDR/IDAT/IEND chunks and no text/EXIF metadata; visible text has no email. Six-character scanner fingerprints 2d57ac6b and 8dffd511 are compressed IDAT bytes at offsets 1071391 and 1224339. Preserve final pixels unchanged."
+    },
+    {
+      "rule": "pii-email",
+      "path": "docs/assets/tandem-x-cut-30s-1080p.mp4",
+      "reason": "Reviewed v3 short film: ffprobe tags contain only standard encoder/container/language/handler metadata. Six-character scanner fingerprint 6b940bcd is compressed media inside mdat at offset 2209590, not an email or metadata field. Preserve final video/audio unchanged."
+    },
+    {
+      "rule": "pii-email",
+      "path": "docs/assets/v2/tandem-launch-60s-1080p.mp4",
+      "reason": "Byte-identical archive of the formerly approved v2 full film: compressed H.264/AAC six/eight-character matches 4d0b4ca4 and 3f0dd018 remain false positives; only the archive path changed."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/posters/tandem-x-1-team.png",
+      "reason": "Requested v3 promotional media or byte-preserved v2 backup; intentional media asset over 1 MiB and below 50 MB, not a build cache."
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:cd08bc2a71e7",
+      "reason": "Immutable Git blob of approved v3 final media or the byte-preserved v2 archive; intentional media over 1 MiB and below 50 MB.",
+      "scope": "history"
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/posters/tandem-x-2-roles.png",
+      "reason": "Requested v3 promotional media or byte-preserved v2 backup; intentional media asset over 1 MiB and below 50 MB, not a build cache."
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:06444adc5a4e",
+      "reason": "Immutable Git blob of approved v3 final media or the byte-preserved v2 archive; intentional media over 1 MiB and below 50 MB.",
+      "scope": "history"
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/posters/tandem-x-3-talk.png",
+      "reason": "Requested v3 promotional media or byte-preserved v2 backup; intentional media asset over 1 MiB and below 50 MB, not a build cache."
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:6a086ca48803",
+      "reason": "Immutable Git blob of approved v3 final media or the byte-preserved v2 archive; intentional media over 1 MiB and below 50 MB.",
+      "scope": "history"
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/posters/tandem-x-4-mainline.png",
+      "reason": "Requested v3 promotional media or byte-preserved v2 backup; intentional media asset over 1 MiB and below 50 MB, not a build cache."
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:e6bb81701841",
+      "reason": "Immutable Git blob of approved v3 final media or the byte-preserved v2 archive; intentional media over 1 MiB and below 50 MB.",
+      "scope": "history"
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:b96aa2831e62",
+      "reason": "Immutable Git blob of approved v3 final media or the byte-preserved v2 archive; intentional media over 1 MiB and below 50 MB.",
+      "scope": "history"
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:f0758cdbb058",
+      "reason": "Immutable Git blob of approved v3 final media or the byte-preserved v2 archive; intentional media over 1 MiB and below 50 MB.",
+      "scope": "history"
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:bd1ccc7dd71a",
+      "reason": "Immutable Git blob of approved v3 final media or the byte-preserved v2 archive; intentional media over 1 MiB and below 50 MB.",
+      "scope": "history"
+    },
+    {
+      "rule": "size-history-large",
+      "path": "history-blob:135334f932ad",
+      "reason": "Immutable Git blob of approved v3 final media or the byte-preserved v2 archive; intentional media over 1 MiB and below 50 MB.",
+      "scope": "history"
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/v2/posters/tandem-x-1-mix.png",
+      "reason": "Requested v3 promotional media or byte-preserved v2 backup; intentional media asset over 1 MiB and below 50 MB, not a build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/v2/posters/tandem-x-2-drag.png",
+      "reason": "Requested v3 promotional media or byte-preserved v2 backup; intentional media asset over 1 MiB and below 50 MB, not a build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/v2/posters/tandem-x-3-org.png",
+      "reason": "Requested v3 promotional media or byte-preserved v2 backup; intentional media asset over 1 MiB and below 50 MB, not a build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/v2/posters/tandem-x-4-stepin.png",
+      "reason": "Requested v3 promotional media or byte-preserved v2 backup; intentional media asset over 1 MiB and below 50 MB, not a build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/v2/posters/tandem-x-5-workflow.png",
+      "reason": "Requested v3 promotional media or byte-preserved v2 backup; intentional media asset over 1 MiB and below 50 MB, not a build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/v2/posters/tandem-x-6-hero.png",
+      "reason": "Requested v3 promotional media or byte-preserved v2 backup; intentional media asset over 1 MiB and below 50 MB, not a build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/v2/tandem-launch-60s-1080p.mp4",
+      "reason": "Requested v3 promotional media or byte-preserved v2 backup; intentional media asset over 1 MiB and below 50 MB, not a build cache."
+    },
+    {
+      "rule": "size-large-file",
+      "path": "docs/assets/v2/tandem-x-cut-30s-1080p.mp4",
+      "reason": "Requested v3 promotional media or byte-preserved v2 backup; intentional media asset over 1 MiB and below 50 MB, not a build cache."
+    }
+  ]
+}

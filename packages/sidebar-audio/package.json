@@ -1,0 +1,111 @@
+{
+  "name": "@tandem-dsh/sidebar-audio",
+  "version": "0.1.0",
+  "description": "\u4e3a @tandem-dsh/sidebar \u63d0\u4f9b\u97f3\u9891\u9884\u89c8\uff1a\u53ef\u7f29\u653e\u7684\u6ce2\u5f62\u64ad\u653e\u5668\uff08\u70b9\u51fb/\u62d6\u62fd\u5b9a\u4f4d\u3001A-B \u5faa\u73af\u3001\u500d\u901f\u3001\u58f0\u9053\u5207\u6362\uff09\u4e0e\u5b9e\u65f6\u9891\u8c31\uff08\u67f1\u72b6/\u6298\u7ebf/\u7011\u5e03\uff09\uff0c\u7531\u63d2\u4ef6\u81ea\u5e26\u7684 HTTP Range \u5a92\u4f53\u8def\u7531\u652f\u6491\uff08\u4efb\u610f\u5927\u5c0f\u3001\u8fb9\u64ad\u8fb9\u64ad\u3001\u53ef\u62d6\u52a8\u8fdb\u5ea6\uff09\u3002 | Audio preview for @tandem-dsh/sidebar: a zoomable waveform player (click/drag seek, A-B loop, playback rate, channel switch) plus a live spectrum view (bars/line/waterfall), backed by the plugin's own HTTP Range media route (any size, seekable streaming).",
+  "type": "module",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HypoxanthineOvO/Tandem"
+  },
+  "main": "./lib/index.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "import": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/",
+    "!lib/*.map",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale/",
+    "README.md",
+    "LICENSE",
+    "UPSTREAM.md",
+    "README.upstream.md"
+  ],
+  "icon": "./icon.svg",
+  "keywords": [
+    "dsh-plugin",
+    "hypo-dsh-sidebar",
+    "deepseek-harness",
+    "audio",
+    "waveform",
+    "spectrum",
+    "file-viewer"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [],
+      "platform": "web"
+    },
+    "manifestVersion": 1,
+    "engines": {
+      "dsh": ">=0.2.1-rc.2 <0.3.0"
+    }
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.1-rc.2 <0.3.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.client.json",
+    "test": "vitest run",
+    "build": "tsdown --config tsdown.config.ts && tsc -p tsconfig.build.json",
+    "bundle:client": "tsdown --config tsdown.config.ts",
+    "clean": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\"",
+    "harness": "node dev/build.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.0.5-alpha.2",
+    "@tandem-dsh/sidebar": "^0.1.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@tandem-dsh/sidebar": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.0.5",
+    "@tandem-dsh/sidebar": "workspace:*",
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/react": "^16.1.0",
+    "@types/node": "^22.20.1",
+    "@types/react": "~18.3.31",
+    "@types/react-dom": "~18.3.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^25.0.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "tsdown": "^0.22.2",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.7"
+  },
+  "author": "huanlinoto (original audio preview plugin) and Hypo-DSH Sidebar contributors (fork)"
+}

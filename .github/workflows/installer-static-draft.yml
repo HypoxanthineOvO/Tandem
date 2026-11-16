@@ -1,0 +1,234 @@
+name: installer-static-draft
+on:
+  workflow_dispatch:
+    inputs:
+      core_ref:
+        description: Core source revision to package for integration
+        required: true
+        default: d6e2fdfc05a24d6bfacdf3181a72e418dbfee444
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: Check shell entry points
+        run: |
+          bash -n install.sh start.sh stop.sh Install.command Start.command Stop.command
+          shellcheck install.sh start.sh stop.sh Install.command Start.command Stop.command
+      - name: Check Node manager syntax
+        run: node --check scripts/manager.mjs
+      - name: Check manifest JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('manifest.lock.json'))"
+      - name: Run manager and CI fixture regressions
+        run: node --test scripts/manager.test.mjs scripts/prepare-installer-ci.test.mjs scripts/verify-installer-service.test.mjs
+  integration:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            target: linux-x64
+          - runner: macos-15
+            target: darwin-arm64
+          - runner: macos-15-intel
+            target: darwin-x64
+          - runner: windows-latest
+            target: win32-x64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: ${{ matrix.target == 'win32-x64' && 'powershell' || 'bash' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Parse with Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          if ($PSVersionTable.PSVersion.Major -ne 5) { throw 'PowerShell 5.1 is required' }
+          foreach ($file in @('Install.ps1', 'Run.ps1')) {
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
+          }
+      # Build the matching Core rather than renaming a Linux release. Plugin release
+      # URLs must be populated before this draft can pass on GitHub.
+      - uses: actions/checkout@v4
+        with:
+          repository: HypoxanthineOvO/Tandem-Core
+          ref: ${{ inputs.core_ref || 'd6e2fdfc05a24d6bfacdf3181a72e418dbfee444' }}
+          path: .ci-core
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build Windows assets and archive
+        if: runner.os == 'Windows'
+        working-directory: .ci-core
+        shell: powershell
+        run: |
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Core dependency install failed' }
+          pnpm run build
+          if ($LASTEXITCODE -ne 0) { throw 'Core build failed' }
+          python scripts/package-core.py win32-x64
+          if ($LASTEXITCODE -ne 0) { throw 'Core packaging failed' }
+      - name: Build POSIX Core assets and archive
+        if: runner.os != 'Windows'
+        working-directory: .ci-core
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+          if [[ '${{ runner.os }}' == macOS ]]; then
+            pnpm --dir native/system build:native
+          else
+            sudo apt-get update -q
+            sudo apt-get install -yq musl-tools
+            pnpm --dir native/system build:native
+          fi
+          python scripts/package-core.py '${{ matrix.target }}'
+      - name: Prepare local artifacts and temporary platform manifest
+        env:
+          TARGET: ${{ matrix.target }}
+        run: node scripts/prepare-installer-ci.cjs
+      - name: Install start HTTP 200 stop restart through POSIX entrypoints without Node PATH
+        if: runner.os != 'Windows'
+        shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+        run: |
+          work="$(mktemp -d "$RUNNER_TEMP/tandem-ci-XXXXXXXX")"
+          mkdir -p "$work/system-bin" "$work/home"
+          # Ubuntu provides /usr/bin/node; construct a genuine Node-free system PATH.
+          python3 -c 'import os,pathlib,sys; d=pathlib.Path(sys.argv[1]); [(d/p.name).symlink_to(p) for base in ["/usr/bin","/bin","/usr/sbin","/sbin"] for p in pathlib.Path(base).iterdir() if p.name not in ["node","nodejs","npm","npx","pnpm","pnpx","corepack"] and not (d/p.name).is_symlink() and not (d/p.name).exists()]' "$work/system-bin"
+          export TANDEM_HOME="$work/app space 中文" TANDEM_PORT=3190 TANDEM_PORT_MAX=3199 TANDEM_NO_BROWSER=1
+          artifacts="$RUNNER_TEMP/tandem-ci-artifacts"
+          if [[ '${{ runner.os }}' == macOS ]]; then
+            install_entry=./Install.command; start_entry=./Start.command; stop_entry=./Stop.command
+          else
+            install_entry=./install.sh; start_entry=./start.sh; stop_entry=./stop.sh
+          fi
+          cleanup() {
+            result=$?
+            trap - EXIT
+            if [[ -x "$TANDEM_HOME/runtime/bin/node" ]]; then
+              env -i HOME="$work/home" PATH="$work/system-bin" TANDEM_HOME="$TANDEM_HOME" /bin/bash "$stop_entry" || result=1
+              if [[ -f "$work/last-service.json" ]]; then
+                "$TANDEM_HOME/runtime/bin/node" scripts/verify-installer-service.cjs stopped "$work/last-service.json" || result=1
+              fi
+            fi
+            if [[ "$result" == 0 && "$work" == "$RUNNER_TEMP"/tandem-ci-* ]]; then
+              rm -rf "$work" "$artifacts"
+            else
+              echo "Preserving failed CI fixture and logs: $work"
+            fi
+            exit "$result"
+          }
+          trap cleanup EXIT
+          env -i HOME="$work/home" PATH="$work/system-bin" TANDEM_HOME="$TANDEM_HOME" TANDEM_PORT=3190 TANDEM_PORT_MAX=3199 TANDEM_NO_BROWSER=1 TANDEM_REDACT_URL=1 /bin/bash -c '
+            set -eo pipefail
+            test -z "$(command -v node)"
+            test -z "$(command -v pnpm)"
+            /bin/bash "$3" --manifest "$1/manifest.json" --local-artifacts "$1"
+            mkdir -p "$TANDEM_HOME/state"
+            printf "已有中文日志：启动回归\n" >> "$TANDEM_HOME/state/web.log"
+            for attempt in 1 2; do
+              /bin/bash "$4" 2>&1 | "$TANDEM_HOME/runtime/bin/node" scripts/redact-output.cjs
+              node="$TANDEM_HOME/runtime/bin/node"
+              "$node" scripts/verify-installer-service.cjs capture "$TANDEM_HOME/state/web.json" "$2/last-service.json"
+              url=$("$node" -e "process.stdout.write(require(process.argv[1]).url)" "$TANDEM_HOME/state/web.json")
+              code=$(curl -sS -L -c "$2/cookies" -b "$2/cookies" -o /dev/null -w "%{http_code}" "$url")
+              test "$code" = 200
+              /bin/bash "$5"
+              "$node" scripts/verify-installer-service.cjs stopped "$2/last-service.json"
+            done
+          ' bash "$artifacts" "$work" "$install_entry" "$start_entry" "$stop_entry"
+      - name: Install start HTTP 200 stop restart through BAT with PowerShell 5.1 and no Node PATH
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP ('tandem-ci-' + [guid]::NewGuid().ToString('N'))
+          $artifacts = Join-Path $env:RUNNER_TEMP 'tandem-ci-artifacts'
+          $env:TANDEM_CI_ARTIFACTS = $artifacts
+          $env:TANDEM_HOME = Join-Path $work ('app space ' + [char]0x4e2d + [char]0x6587)
+          $env:TANDEM_PORT = '3190'; $env:TANDEM_PORT_MAX = '3199'; $env:TANDEM_NO_BROWSER = '1'; $env:TANDEM_REDACT_URL = '1'
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot\System32\WindowsPowerShell\v1.0;$env:SystemRoot\System32\Wbem"
+          if (Get-Command node,pnpm -ErrorAction SilentlyContinue) { throw 'Node or pnpm still on PATH' }
+          function Invoke-Batch([string]$Command) {
+            $start = New-Object System.Diagnostics.ProcessStartInfo
+            $start.FileName = "$env:SystemRoot\System32\cmd.exe"
+            $start.Arguments = '/d /s /c "' + $Command + '"'
+            $start.UseShellExecute = $false
+            $start.RedirectStandardOutput = $true
+            $start.RedirectStandardError = $true
+            $child = [Diagnostics.Process]::Start($start)
+            $stdout = $child.StandardOutput.ReadToEndAsync()
+            $stderr = $child.StandardError.ReadToEndAsync()
+            $child.WaitForExit()
+            $text = $stdout.GetAwaiter().GetResult() + $stderr.GetAwaiter().GetResult()
+            Write-Output ($text -replace '([?&]token=)[^&\s"''<>]+', '$1<redacted>')
+            if ($child.ExitCode -ne 0) { throw "BAT command failed: $Command ($($child.ExitCode))" }
+          }
+          $node = Join-Path $env:TANDEM_HOME 'runtime/node.exe'
+          $snapshot = Join-Path $work 'last-service.json'
+          $success = $false
+          try {
+            Invoke-Batch 'call Install.bat -Manifest "%TANDEM_CI_ARTIFACTS%\manifest.json" -LocalArtifacts "%TANDEM_CI_ARTIFACTS%"'
+            $state = Join-Path $env:TANDEM_HOME 'state'
+            New-Item -ItemType Directory -Force $state | Out-Null
+            [IO.File]::WriteAllText((Join-Path $state 'web.log'), ([string][char]0x4e2d + [string][char]0x6587 + "`n"), [Text.Encoding]::UTF8)
+            for ($i=0; $i -lt 2; $i++) {
+              Invoke-Batch 'call Start.bat'
+              & $node scripts/verify-installer-service.cjs capture (Join-Path $state 'web.json') $snapshot
+              if ($LASTEXITCODE -ne 0) { throw 'PID capture failed' }
+              $record = Get-Content -Encoding UTF8 -Raw (Join-Path $state 'web.json') | ConvertFrom-Json
+              $code = & curl.exe -sS -L -c (Join-Path $work 'cookies') -b (Join-Path $work 'cookies') -o NUL -w '%{http_code}' $record.url
+              if ($LASTEXITCODE -ne 0 -or $code -ne '200') { throw "HTTP check failed: $code" }
+              Invoke-Batch 'call Stop.bat'
+              & $node scripts/verify-installer-service.cjs stopped $snapshot
+              if ($LASTEXITCODE -ne 0) { throw 'PID/port still live after Stop.bat' }
+            }
+            $success = $true
+          } finally {
+            $cleanupOk = $true
+            try {
+              if (Test-Path $node) {
+                Invoke-Batch 'call Stop.bat'
+                if (Test-Path $snapshot) {
+                  & $node scripts/verify-installer-service.cjs stopped $snapshot
+                  if ($LASTEXITCODE -ne 0) { throw 'PID/port still live during final cleanup' }
+                }
+              }
+            } catch { $cleanupOk = $false; Write-Warning $_ }
+            if ($success -and $cleanupOk) {
+              if ((Split-Path $work -Parent) -ne $env:RUNNER_TEMP -or (Split-Path $work -Leaf) -notlike 'tandem-ci-*') { throw 'Unsafe cleanup path' }
+              Remove-Item -Recurse -Force $work,$artifacts
+            } else { Write-Warning "Preserving failed CI fixture and logs: $work" }
+            if (-not $cleanupOk) { throw 'Service teardown failed; CI logs preserved' }
+          }
+      - name: Sanitize failure logs
+        if: failure()
+        shell: bash
+        run: node scripts/redact-output.cjs --failure-logs "$RUNNER_TEMP" "$RUNNER_TEMP/tandem-ci-sanitized"
+      - name: Preserve sanitized failure logs without credential files
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-failure-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/tandem-ci-sanitized/
+          if-no-files-found: ignore

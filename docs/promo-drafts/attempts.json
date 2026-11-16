@@ -1,0 +1,10 @@
+[
+  {
+    "attempt": 1,
+    "exitCode": 0,
+    "elapsedSeconds": 59.81,
+    "modelArgument": "gemini-4-argon-medium",
+    "stdout": "attempt-1.stdout.md",
+    "stderr": "attempt-1.stderr.txt"
+  }
+]

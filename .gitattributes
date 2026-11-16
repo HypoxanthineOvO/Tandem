@@ -1,0 +1,6 @@
+# Preserve CRLF in Git blobs so GitHub Source code archives work on Windows.
+*.bat -text
+*.cmd -text
+*.ps1 -text
+*.sh text eol=lf
+*.command text eol=lf

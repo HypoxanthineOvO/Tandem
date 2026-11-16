@@ -1,0 +1,6 @@
+{
+  "$comment": "Tandem 安装参数示例；不是 Cordis 配置文件。",
+  "prefix": "~/.local/share/tandem/core",
+  "dshHome": "~/.local/share/tandem/home",
+  "profile": "web"
+}
