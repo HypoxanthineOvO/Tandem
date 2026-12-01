@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-12-02-historical-v4-runtime.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-12-02-historical-v4-runtime.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-12-02-historical-v4-runtime:
+  en: a5c9d1201fe42e6e
+  zh: 7eb82b9e0f36d2c5
+/2026-12-02-historical-v4-runtime/summary:
+  en: 479456fd837f8c60
+  zh: 92e3fea8f098c951
+/2026-12-02-historical-v4-runtime/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-12-02-historical-v4-runtime/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-12-02-historical-v4-runtime/compatibility:
+  en: 1ada54b85e37860a
+  zh: 4a123d2e8e96f649
+/2026-12-02-historical-v4-runtime/verification:
+  en: 40713bee243f491a
+  zh: 4bc9d98c55431117
+/2026-12-02-historical-v4-runtime/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

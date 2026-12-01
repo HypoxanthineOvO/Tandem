@@ -1,0 +1,143 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`appends confirmed field values and redacted branch details to a main request without changing its system or tools > confirmed decision details 1`] = `
+[
+  [
+    {
+      "text": "待带入决议（字段值：前 → 后）：
+- 决议（版本 1）；来源支线："pending-branch"
+  "acceptance.alpha"：null → "通过A"
+  "acceptance.metadata"：null → {"api_key":"[已脱敏]","status":"已核对"}
+  "acceptance.long"：null → "说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说明说…（已截断）
+  原因："用户确认字段，并同意带回主线"",
+      "type": "text",
+    },
+  ],
+  [
+    {
+      "text": "支线有新的待带入决议，请核对字段改动。",
+      "type": "text",
+    },
+  ],
+]
+`;
+
+exports[`keeps the human child turn local after main UI selection: ordinary direct question > human request context 1`] = `
+[
+  [
+    {
+      "text": "<system-reminder>
+The following information describes your current session:
+
+You are a subagent delegated by agent "lead".
+Your name is "agent-1".
+The root agent of your collaboration tree is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+When you finish, use send_message to send a self-contained result to the agent that delegated you. Message any agent as soon as a finding changes what it should do next; sending a message does not end your turn.
+Use list_agents({}) to find your collaborator agents and their names.
+
+You are a delegated subagent: your permission scope was fixed when you were started and cannot be widened from inside this session — operations that require approval are rejected automatically. When the task needs access beyond that scope, do not retry the denied operation; state the limitation in your reply so the delegating agent can handle it. Messages from other agents begin with "Agent <name> sent a message:". Other user messages come from the human user, who reads this conversation directly. You can still message other agents to coordinate, but answer the human user in your reply.
+</system-reminder>",
+      "type": "text",
+    },
+  ],
+  [
+    {
+      "text": "[host request context]",
+      "type": "text",
+    },
+  ],
+  [
+    {
+      "text": "受管支线已连接主线。当前连续性账本版本：0。用户确认“带回主线”后再提交决议。",
+      "type": "text",
+    },
+  ],
+  [
+    {
+      "text": "〔用户｜直接消息〕
+",
+      "type": "text",
+    },
+    {
+      "text": "ordinary direct question",
+      "type": "text",
+    },
+  ],
+]
+`;
+
+exports[`keeps the human child turn local after main UI selection: ordinary direct question > parent send rejection 1`] = `
+[
+  {
+    "content": [
+      {
+        "text": "Error: human branch turns update their own task card; free-text parent delivery is disabled",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+]
+`;
+
+exports[`keeps the human child turn local after main UI selection: 切到直接模式 > human request context 1`] = `
+[
+  [
+    {
+      "text": "<system-reminder>
+The following information describes your current session:
+
+You are a subagent delegated by agent "lead".
+Your name is "agent-1".
+The root agent of your collaboration tree is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+When you finish, use send_message to send a self-contained result to the agent that delegated you. Message any agent as soon as a finding changes what it should do next; sending a message does not end your turn.
+Use list_agents({}) to find your collaborator agents and their names.
+
+You are a delegated subagent: your permission scope was fixed when you were started and cannot be widened from inside this session — operations that require approval are rejected automatically. When the task needs access beyond that scope, do not retry the denied operation; state the limitation in your reply so the delegating agent can handle it. Messages from other agents begin with "Agent <name> sent a message:". Other user messages come from the human user, who reads this conversation directly. You can still message other agents to coordinate, but answer the human user in your reply.
+</system-reminder>",
+      "type": "text",
+    },
+  ],
+  [
+    {
+      "text": "[host request context]",
+      "type": "text",
+    },
+  ],
+  [
+    {
+      "text": "受管支线已连接主线。当前连续性账本版本：0。用户确认“带回主线”后再提交决议。",
+      "type": "text",
+    },
+  ],
+  [
+    {
+      "text": "〔用户｜直接消息〕
+",
+      "type": "text",
+    },
+    {
+      "text": "切到直接模式",
+      "type": "text",
+    },
+  ],
+]
+`;
+
+exports[`keeps the human child turn local after main UI selection: 切到直接模式 > parent send rejection 1`] = `
+[
+  {
+    "content": [
+      {
+        "text": "Error: human branch turns update their own task card; free-text parent delivery is disabled",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+]
+`;

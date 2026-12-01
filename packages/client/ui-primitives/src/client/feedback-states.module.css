@@ -1,0 +1,199 @@
+/* Empty state: upper third of its region, one sentence, one action. */
+.empty {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--dsh-space-3);
+  padding: var(--dsh-space-10) var(--dsh-space-6);
+  margin-block-end: auto;
+  text-align: center;
+}
+
+.emptyIcon {
+  display: inline-flex;
+  width: var(--dsh-icon-size-empty);
+  height: var(--dsh-icon-size-empty);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.message {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font: var(--dsh-type-body);
+}
+
+@media (max-width: 767px) {
+  .emptyAction {
+    width: 100%;
+  }
+}
+
+/* Skeleton: same box as the final content; one slow sheen, no text. */
+.skeleton {
+  display: block;
+  width: 100%;
+  height: var(--dsh-type-control-line);
+  border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-alias-bg-skeleton);
+  background-image: linear-gradient(90deg, transparent 0%, var(--dsw-alias-bg-skeleton) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: skeleton-sheen 1.5s linear infinite;
+}
+
+.skeleton[data-shape='block'] {
+  height: 64px;
+  border-radius: var(--dsw-radius-xl);
+}
+
+.skeleton[data-shape='circle'] {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+@keyframes skeleton-sheen {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.gate {
+  min-width: 0;
+}
+
+.reveal {
+  animation: skeleton-reveal var(--ds-transition-duration-fast) ease-out;
+}
+
+@keyframes skeleton-reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+.slow {
+  margin: var(--dsh-space-2) 0 0;
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsh-type-meta);
+}
+
+/* Error state: one sentence, actions, collapsed details. */
+.error {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsh-space-2);
+  min-width: 0;
+}
+
+.error[data-layout='block'] {
+  align-items: center;
+  padding: var(--dsh-space-10) var(--dsh-space-6);
+  text-align: center;
+}
+
+.error[data-layout='block'] .details {
+  align-self: stretch;
+  max-width: 560px;
+  margin-inline: auto;
+  text-align: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dsh-space-2);
+}
+
+.detailsBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--dsh-space-1);
+  padding: var(--dsh-space-2) var(--dsh-space-2) 0;
+}
+
+.raw {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 240px;
+  margin: 0;
+  padding: var(--dsh-space-2) var(--dsh-space-3);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-specific-selector);
+  color: var(--dsw-alias-label-secondary);
+  font: var(--dsw-font-markdown-code-block);
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+
+/* Abnormal-only status badge (H-6). */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dsh-space-1);
+  min-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsh-type-meta-size);
+  line-height: var(--dsh-type-meta-line);
+  white-space: nowrap;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--dsw-alias-state-error-primary);
+}
+
+.badge[data-state='failed'],
+.badge[data-state='disconnected'],
+.badge[data-state='exhausted'],
+.badge[data-state='locked'] {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.badge[data-state='pending'],
+.badge[data-state='warning'] {
+  color: var(--dsw-alias-state-warn-label);
+}
+
+.badge[data-state='pending'] .dot,
+.badge[data-state='warning'] .dot {
+  background: var(--dsw-alias-state-warn-primary);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--dsh-space-1);
+  border-radius: var(--dsw-radius-sm);
+  corner-shape: round;
+  background: var(--dsw-alias-state-warn-primary);
+  color: var(--dsw-alias-label-on-danger);
+  font: var(--dsw-font-xxxs-strong-11);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .reveal {
+    animation: none;
+  }
+}

@@ -1,0 +1,130 @@
+.entry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dsh-space-1-5);
+  width: 100%;
+  min-height: var(--dsh-row-h-single);
+  padding: 0 var(--dsh-space-2);
+  border: none;
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsh-type-control);
+  cursor: pointer;
+}
+
+.entry:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.dialog {
+  width: min(480px, calc(100vw - var(--dsh-space-12)));
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsh-space-1);
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--dsh-space-3);
+  padding: var(--dsh-space-2) 0;
+}
+
+.row + .row,
+.subRow + .row {
+  border-top: 0.5px solid var(--dsw-alias-border-l3);
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsh-space-0-5);
+  min-width: 0;
+}
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dsh-space-1);
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsh-type-control);
+}
+
+.lockGlyph {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.subRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dsh-space-2);
+  padding: 0 0 var(--dsh-space-2) var(--dsh-space-4);
+}
+
+.subRow[data-disabled] .subTitle {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.subTitle {
+  color: var(--dsw-alias-label-secondary);
+  font: var(--dsh-type-meta);
+}
+
+.note {
+  width: 100%;
+  margin: 0;
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsh-type-meta);
+}
+
+.note[data-tone='warn'] {
+  color: var(--dsw-alias-state-warn-label);
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--dsh-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.notice {
+  margin: var(--dsh-space-1) 0 0;
+  font: var(--dsh-type-meta);
+}
+
+.notice[data-tone='accent'] {
+  color: var(--dsh-accent);
+}
+
+.notice[data-tone='warn'] {
+  color: var(--dsw-alias-state-warn-label);
+}
+
+.notice[data-tone='error'] {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+@media (max-width: 767px) {
+  .entry,
+  .row {
+    min-height: var(--dsh-hit-min);
+  }
+
+  .body {
+    padding: 0 var(--dsh-space-4) var(--dsh-space-4);
+  }
+}

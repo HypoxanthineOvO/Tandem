@@ -1,0 +1,43 @@
+- id: runtime
+  name: 'cordis:testRuntime'
+- id: presets
+  name: 'cordis:presets'
+  config:
+    default: writable
+- id: subagents
+  name: 'cordis:subagents'
+- id: delegation
+  name: 'cordis:delegation'
+- id: fork
+  name: 'cordis:fork'
+  config:
+    providerName: fork
+- id: spawn
+  name: 'cordis:spawn'
+- id: eval-clean
+  name: 'cordis:preset'
+  config:
+    id: eval-clean
+    plugins:
+      - name: 'cordis:testTools'
+        config:
+          names: [web_search]
+          prompt: This persona must never reach an isolated evaluation.
+- id: writable
+  name: 'cordis:preset'
+  config:
+    id: writable
+    plugins:
+      - name: 'cordis:testTools'
+        config:
+          names: [read, write, edit, bash]
+          prompt: Writable parent persona
+- id: readonly
+  name: 'cordis:preset'
+  config:
+    id: subagent-readonly
+    plugins:
+      - name: 'cordis:testTools'
+        config:
+          names: [read]
+          prompt: Readonly child persona

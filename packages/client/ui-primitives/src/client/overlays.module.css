@@ -1,0 +1,226 @@
+/* Popover: L3 anchored surface with the menu material. */
+.popover {
+  position: fixed;
+  z-index: var(--dsh-z-popover);
+  box-sizing: border-box;
+  max-width: calc(100vw - var(--dsh-space-6));
+  padding: var(--dsh-space-3) var(--dsh-space-4);
+  border: 0;
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-specific-menu);
+  backdrop-filter: var(--dsw-menu-backdrop-filter);
+  box-shadow: var(--dsw-elevation-soft);
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsh-type-control);
+}
+
+/* Bottom sheet: L4 surface on the light mask, rounded top corners. */
+.sheetRoot,
+.drawerRoot {
+  position: fixed;
+  inset: 0;
+  z-index: var(--dsh-z-modal);
+}
+
+.drawerRoot {
+  z-index: var(--dsh-z-drawer);
+}
+
+.sheetMask {
+  position: absolute;
+  inset: 0;
+  background: var(--dsw-alias-bg-mask-2);
+  animation: overlay-fade var(--ds-transition-duration-slow) var(--dsh-ease-out);
+}
+
+.drawerMask {
+  position: absolute;
+  inset: 0;
+  background: var(--dsw-alias-bg-mask-1);
+  animation: overlay-fade var(--ds-transition-duration-slow) var(--dsh-ease-out);
+}
+
+.sheet {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: var(--dsw-radius-xl) var(--dsw-radius-xl) 0 0;
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: var(--dsw-elevation-soft);
+  outline: none;
+  animation: sheet-rise var(--ds-transition-duration-slow) var(--dsh-ease-out);
+}
+
+.sheet[data-height='medium'] {
+  height: 60dvh;
+}
+
+.sheet[data-height='large'] {
+  height: 90dvh;
+}
+
+.sheet:not([data-dragging]) {
+  transition: transform var(--ds-transition-duration-slow) var(--dsh-ease-out);
+}
+
+.handleRow {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: var(--dsh-space-2) 0 var(--dsh-space-1);
+  touch-action: none;
+  cursor: grab;
+}
+
+.handle {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-alias-border-l4);
+}
+
+.sheetTitle {
+  margin: 0;
+  padding: var(--dsh-space-1) var(--dsh-space-4) var(--dsh-space-2);
+  font: var(--dsh-type-section);
+  text-align: center;
+}
+
+.sheetBody {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--dsh-space-2) var(--dsh-space-2);
+}
+
+.sheetCancel {
+  flex: none;
+  min-height: 52px;
+  margin: var(--dsh-space-1) var(--dsh-space-2) var(--dsh-space-2);
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-specific-selector);
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-base-strong-16);
+  cursor: pointer;
+}
+
+.actionList {
+  display: flex;
+  flex-direction: column;
+}
+
+.actionRow {
+  display: flex;
+  align-items: center;
+  gap: var(--dsh-space-3);
+  min-height: 52px;
+  padding: 0 var(--dsh-space-4);
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-base-16);
+  text-align: start;
+  cursor: pointer;
+}
+
+.actionRow:active:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-active);
+}
+
+.actionRow[data-danger] {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.actionRow:disabled {
+  color: var(--dsw-alias-label-caption);
+  cursor: not-allowed;
+}
+
+.actionIcon {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+}
+
+.actionText {
+  display: flex;
+  flex-direction: column;
+  padding: var(--dsh-space-2) 0;
+}
+
+.actionReason {
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsh-type-meta);
+}
+
+/* Drawer: from the left, 300px on medium screens, 85% on phones. */
+.drawer {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  max-width: 85vw;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--dsw-specific-sidebar-fill);
+  box-shadow: var(--dsw-elevation-soft);
+  outline: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: drawer-in var(--ds-transition-duration-slow) var(--dsh-ease-out);
+}
+
+.drawer:not([data-dragging]) {
+  transition: transform var(--ds-transition-duration-slow) var(--dsh-ease-out);
+}
+
+@media (max-width: 767px) {
+  .drawer {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+    width: 85vw;
+  }
+}
+
+@keyframes overlay-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .drawer,
+  .sheetMask,
+  .drawerMask {
+    animation: overlay-fade var(--ds-transition-duration-fast) linear;
+    transition: none;
+  }
+}

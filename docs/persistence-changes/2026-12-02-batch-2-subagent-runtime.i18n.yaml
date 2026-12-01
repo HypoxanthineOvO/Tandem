@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-12-02-batch-2-subagent-runtime.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-12-02-batch-2-subagent-runtime.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-12-02-batch-2-subagent-runtime:
+  en: 15b436d01247dcfc
+  zh: fd4d274278c8dbd1
+/2026-12-02-batch-2-subagent-runtime/summary:
+  en: 69d82c93010e32c6
+  zh: a2bb1220ef56234f
+/2026-12-02-batch-2-subagent-runtime/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-12-02-batch-2-subagent-runtime/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-12-02-batch-2-subagent-runtime/compatibility:
+  en: a21a17d851d1706f
+  zh: 221c4fc461e34463
+/2026-12-02-batch-2-subagent-runtime/verification:
+  en: 11842fc4607e9c14
+  zh: 6ff47a4f64b80196
+/2026-12-02-batch-2-subagent-runtime/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

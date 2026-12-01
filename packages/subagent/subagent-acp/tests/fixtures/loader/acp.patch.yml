@@ -1,0 +1,43 @@
+# Test-only ACP provider patch over the shipped headless profile. The parent
+# omits `cwd` so both scenarios exercise parent-session inheritance.
+- id: headless-startup
+  disabled: true
+
+- id: headless-runner
+  disabled: true
+
+- id: agent-loop
+  config:
+    agents:
+      - id: main
+        provider: mock
+        model: mock-delegate
+        cwd: !!js process.cwd()
+
+- id: session-persistence-jsonl
+  config:
+    root: './.sessions'
+    compression: none
+
+- id: tool-subagent
+  config:
+    provider: acp
+    toolName: subagent
+    maxDepth: 'provider-managed'
+
+- insert:
+    - id: mock-llm
+      name: './mock-delegating-llm.ts'
+
+    - id: subagent-acp
+      name: '@deepseek-ai/dsh-subagent-acp'
+      config:
+        providerName: acp
+        command: !!js process.execPath
+        args:
+          - !!js process.env.DSH_TEST_MOCK_ACP_SERVER
+        permission: !!js "process.env.DSH_TEST_ACP_MODE === 'permission-default' ? undefined : process.env.DSH_TEST_ACP_MODE === 'permission-denied' ? 'read-only' : 'reject'"
+        promptTimeoutMs: !!js "process.env.DSH_TEST_ACP_MODE === 'timeout' ? 100 : 300000"
+        disposeEofGraceMs: 100
+        disposeGraceMs: 100
+        env: !!js "process.env.DSH_TEST_ACP_MODE === 'permission-default' ? { MOCK_PERMISSION: '1', MOCK_TOOL_KIND: 'execute', MOCK_TEXT: 'permission granted' } : process.env.DSH_TEST_ACP_MODE === 'permission-denied' ? { MOCK_PERMISSION: '1', MOCK_TOOL_KIND: 'execute', MOCK_PERMISSION_IGNORE_DECISION: '1', MOCK_TEXT: '' } : process.env.DSH_TEST_ACP_MODE === 'config' ? { MOCK_TEXT: 'configured answer', MOCK_CONFIG_OPTIONS: JSON.stringify([{ id: 'model', name: 'Model', type: 'select', currentValue: 'route-argon', options: [{ value: 'route-argon', name: 'Argon' }] }, { id: 'thought_level', name: 'Thought', type: 'select', currentValue: 'low', options: [{ value: 'low', name: 'Low' }] }]) } : process.env.DSH_TEST_ACP_MODE === 'timeout' ? { MOCK_TEXT: 'partial timeout answer', MOCK_HANG: '1', MOCK_IGNORE_CANCEL: '1' } : process.env.DSH_TEST_ACP_MODE === 'v1' ? { MOCK_TEXT: '', MOCK_UPDATES: JSON.stringify([{ sessionUpdate: 'agent_message_chunk', messageId: 'a', content: { type: 'text', text: 'first' } }, { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'hidden thought' } }, { sessionUpdate: 'tool_call', toolCallId: 'fixture-tool', title: 'hidden tool', status: 'completed' }, { sessionUpdate: 'agent_message_chunk', messageId: 'b', content: { type: 'text', text: 'second' } }]) } : process.env.DSH_TEST_ACP_MODE === 'diagnostic' ? { MOCK_TEXT: 'partial loader answer', MOCK_STOP: 'max_turn_requests' } : { MOCK_ECHO_CWD: '1' }"

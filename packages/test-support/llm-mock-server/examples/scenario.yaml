@@ -1,0 +1,25 @@
+queues:
+  - id: main
+    match:
+      protocol: openai-responses
+      sourcePrefix: /codex
+      model: mock-main
+      sessionMarker: session-main
+      systemMarker: MAIN_ROUTE
+    sequence:
+      - behavior: success
+        text: main continued
+        barrier:
+          id: main-stream
+          phase: partial
+      - behavior: tool_call_success
+        toolName: lookup
+        toolArguments: '{"query":"second request"}'
+  - id: worker
+    match:
+      protocol: anthropic-messages
+      model: mock-worker
+      systemMarker: WORKER_ROUTE
+    sequence:
+      - behavior: success
+        text: worker answered

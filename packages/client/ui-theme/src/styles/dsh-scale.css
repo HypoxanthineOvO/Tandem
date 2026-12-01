@@ -1,0 +1,121 @@
+/* Shared spacing, type, hit areas, and overlay layers for Tandem controls. */
+:root {
+  /* Spacing: a 4px grid plus the 2px and 6px fine steps. */
+  --dsh-space-0-5: 2px;
+  --dsh-space-1: 4px;
+  --dsh-space-1-5: 6px;
+  --dsh-space-2: 8px;
+  --dsh-space-3: 12px;
+  --dsh-space-4: 16px;
+  --dsh-space-5: 20px;
+  --dsh-space-6: 24px;
+  --dsh-space-8: 32px;
+  --dsh-space-10: 40px;
+  --dsh-space-12: 48px;
+  --dsh-space-16: 64px;
+  --dsh-page-gutter: clamp(var(--dsh-space-6), 4vw, var(--dsh-space-12));
+
+  /* Layers. Local stacking inside an `isolation: isolate` container may use 0/1/2. */
+  --dsh-z-sticky: 10;
+  --dsh-z-dock: 20;
+  --dsh-z-nav: 40;
+  --dsh-z-popover: 100;
+  --dsh-z-drawer: 900;
+  --dsh-z-modal: 1000;
+  --dsh-z-toast: 1100;
+
+  /* Hit areas and control heights (desktop values; phones rewrite below). */
+  --dsh-hit-min: 32px;
+  --dsh-control-h-md: 36px;
+  --dsh-control-h-sm: 28px;
+  --dsh-control-h-icon: 28px;
+  --dsh-row-h-single: 36px;
+  --dsh-row-h-double: 52px;
+  --dsh-nav-row-h: 36px;
+  --dsh-segment-h: 28px;
+  --dsh-disclosure-row-h: 32px;
+  --dsh-disclosure-indent: 16px;
+  --dsh-icon-size: 16px;
+  --dsh-icon-size-nav: 20px;
+  --dsh-icon-size-empty: 24px;
+  --dsh-bottom-nav-h: 56px;
+  --dsh-push-bar-h: 44px;
+
+  /* Motion additions; durations and the default curve live in base.css. */
+  --dsh-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --dsh-ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+body {
+  /* Type roles over the existing --dsw-font-* ladder. Each role has a font
+   * shorthand plus -size and -line parts for rules that keep their own
+   * weight or family. */
+  --dsh-type-page-title: 500 20px/28px var(--dsw-font-family);
+  --dsh-type-page-title-size: 20px;
+  --dsh-type-page-title-line: 28px;
+  --dsh-type-section: 500 16px/24px var(--dsw-font-family);
+  --dsh-type-section-size: 16px;
+  --dsh-type-section-line: 24px;
+  --dsh-type-body: var(--dsw-font-s-14);
+  --dsh-type-body-size: 14px;
+  --dsh-type-body-line: 22px;
+  --dsh-type-control: var(--dsw-font-xs-13);
+  --dsh-type-control-size: 13px;
+  --dsh-type-control-line: 20px;
+  --dsh-type-meta: var(--dsw-font-xxs-12);
+  --dsh-type-meta-size: 12px;
+  --dsh-type-meta-line: 18px;
+  --dsh-type-micro: var(--dsw-font-xxxs-11);
+  --dsh-type-micro-size: 11px;
+  --dsh-type-micro-line: 14px;
+  /* Phone-sensitive roles (01-tokens §3.3): only these change below 768px,
+   * so dense desktop controls keep their size on narrow windows. */
+  --dsh-type-list-primary-size: 13px;
+  --dsh-type-list-primary-line: 20px;
+  --dsh-type-list-secondary-size: 12px;
+  --dsh-type-list-secondary-line: 18px;
+  --dsh-type-input-size: 13px;
+  --dsh-type-input-line: 20px;
+  --dsh-type-nav-label-size: 11px;
+  --dsh-type-nav-label-line: 14px;
+
+  /* The single emphasis color: links, focus, selection indicators, progress. */
+  --dsh-accent: var(--dsw-alias-state-business-primary);
+  --dsh-accent-subtle: var(--dsw-alias-state-business-tertiary);
+}
+
+@media (max-width: 767px) {
+  :root {
+    --dsh-hit-min: 44px;
+    --dsh-control-h-md: 44px;
+    --dsh-control-h-sm: 36px;
+    --dsh-control-h-icon: 36px;
+    --dsh-row-h-single: 48px;
+    --dsh-row-h-double: 60px;
+    --dsh-nav-row-h: 48px;
+    --dsh-segment-h: 36px;
+    --dsh-disclosure-row-h: 44px;
+    --dsh-disclosure-indent: 12px;
+    --dsh-icon-size: 20px;
+    --dsh-page-gutter: var(--dsh-space-4);
+  }
+
+  body {
+    --dsh-type-page-title: 500 17px/24px var(--dsw-font-family);
+    --dsh-type-page-title-size: 17px;
+    --dsh-type-page-title-line: 24px;
+    --dsh-type-list-primary-size: 15px;
+    --dsh-type-list-primary-line: 22px;
+    --dsh-type-list-secondary-size: 13px;
+    --dsh-type-list-secondary-line: 18px;
+    --dsh-type-input-size: 16px;
+    --dsh-type-input-line: 22px;
+  }
+}
+
+/* Coarse pointers (tablets) take phone hit areas at any width. */
+@media (pointer: coarse) {
+  :root {
+    --dsh-hit-min: 44px;
+  }
+}

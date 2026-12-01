@@ -1,0 +1,126 @@
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: var(--dsw-radius-md);
+}
+
+.main {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--dsh-space-2);
+  min-width: 0;
+  min-height: var(--dsh-row-h-single);
+  padding: var(--dsh-space-1) var(--dsh-space-2);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  text-align: start;
+}
+
+.row[data-two-line] .main {
+  min-height: var(--dsh-row-h-double);
+}
+
+button.main {
+  cursor: pointer;
+}
+
+.row:hover:not([data-disabled]) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.row[data-selected] {
+  background: var(--dsw-specific-sidebar-nav-item-active);
+}
+
+button.main:active {
+  background: var(--dsw-alias-interactive-bg-active);
+}
+
+button.main:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+
+.row[data-disabled] .main {
+  color: var(--dsw-alias-label-caption);
+  cursor: not-allowed;
+}
+
+.leading {
+  display: inline-flex;
+  flex: none;
+  width: var(--dsh-icon-size);
+  height: var(--dsh-icon-size);
+  align-items: center;
+  justify-content: center;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title,
+.subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  font-size: var(--dsh-type-list-primary-size);
+  line-height: var(--dsh-type-list-primary-line);
+}
+
+.subtitle {
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsh-type-list-secondary-size);
+  line-height: var(--dsh-type-list-secondary-line);
+}
+
+.row[data-disabled] .subtitle {
+  color: var(--dsw-alias-label-caption);
+}
+
+.meta {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: var(--dsh-type-meta-size);
+  line-height: var(--dsh-type-meta-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.actions {
+  display: none;
+  flex: none;
+  gap: var(--dsh-space-0-5);
+  padding-inline-end: var(--dsh-space-1);
+}
+
+@media (hover: hover) {
+  .row:hover .actions,
+  .row:focus-within .actions {
+    display: inline-flex;
+  }
+
+  .row:hover .meta,
+  .row:focus-within .meta {
+    display: none;
+  }
+}

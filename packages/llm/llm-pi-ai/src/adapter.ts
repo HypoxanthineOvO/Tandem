@@ -1,0 +1,713 @@
+/**
+ * Generic pi-ai-backed implementation of the Harness LLM seam.
+ *
+ * Each resolution produces one **immutable** snapshot — the profiles plus a
+ * `Models` collection holding the `Provider` each route built — and an
+ * operation captures a whole snapshot before its first `await`. A
+ * configuration change builds a *new* collection rather than mutating the one
+ * in use, because `Models.streamSimple()` is lazy: it resolves the provider
+ * when the stream is first consumed, which is after the credential await, so a
+ * mutated collection would let a request that started under one configuration
+ * finish under another — or fail with a provider that no longer exists. This is
+ * what makes the seam's per-step call freeze (`llm.prepareCall()`) hold all the
+ * way down: switching models mid-reply takes effect on the next step, never
+ * inside the one in flight.
+ *
+ * A route naming a credential reference still resolves it through the harness
+ * seam and passes it as the request's `apiKey` option, which pi-ai treats as
+ * the highest-priority auth override — that is what keeps the fail-loud
+ * reference semantics. Everything that override does not cover reaches pi-ai
+ * through the collection's own auth: the credential store holds the records a
+ * login wrote and a refresh rotates, and the auth context answers the ambient
+ * questions a provider asks while resolving. Both are stable across snapshots,
+ * so a configuration change rebuilds the collection without forgetting who is
+ * signed in.
+ *
+ * @module dsh-llm-pi-ai/adapter
+ */
+
+import type {
+  Api,
+  AuthContext,
+  CredentialStore,
+  Model,
+  Models,
+  ModelThinkingLevel,
+  MutableModels,
+  SimpleStreamOptions,
+  ThinkingLevel,
+} from '@earendil-works/pi-ai'
+import {
+  attributionHeaders,
+  contentHasImage,
+  LlmAdapter,
+  LlmError,
+} from '@deepseek-ai/dsh-llm'
+import type {
+  GenerateOptions,
+  ImageAttachmentAccess,
+  LlmModelInfo,
+  LlmProviderInfo,
+  LlmResolvedModelInfo,
+  PreparedAdapterCall,
+  ReasoningEffortId as ReasoningEffortIdType,
+  ResolvedRetryPolicy,
+  StreamChunk,
+  TokenUsage,
+  ToolSchema,
+} from '@deepseek-ai/dsh-llm'
+import type { AttachmentStore, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import { idleWatchdog, timeoutOf } from '@deepseek-ai/dsh-timeout'
+import type { ResolvedPiAiProviderProfile } from './config.ts'
+import { imageCount, imageDimensionLimit, resolveImageLimits } from './image-limits.ts'
+import { checkLiteralResponse, checkLiteralWire, literalWireField } from './literal-wire.ts'
+import { requestImageTarget, toPiContext } from './context.ts'
+import { resolveImageRequestBudget } from './image-policy.ts'
+import { conversationUpdates, createModels, getSupportedThinkingLevels } from './models.ts'
+import { parseRetryAfter, scopedStreamOptions, supportsResponseObservation, type ProviderNetworkTransport } from './network.ts'
+import { toStreamChunks } from './stream.ts'
+import { bindThinkingToPrefix } from './prefix-binding.ts'
+import type { PrefixDigests } from './prefix-binding.ts'
+import type { PiAiRequestHeaderContext } from './types.ts'
+
+/**
+ * Initially active declaration added to an Anthropic request whose projected
+ * tools are all deferred, because Anthropic rejects a tool list without one.
+ */
+const ANTHROPIC_TOOL_UPDATE_PLACEHOLDER: ToolSchema = {
+  name: 'DeferredToolPlaceholder',
+  description: 'Reserved placeholder that keeps deferred tool loading active; never call this tool.',
+  parameters: { type: 'object', properties: {} },
+}
+
+/** One resolution's frozen view: the profiles and the collection built from them. */
+interface PiAiSnapshot {
+  /** The resolved profiles this collection was built from, used as its identity. */
+  profiles: ReadonlyMap<string, ResolvedPiAiProviderProfile>
+  /** Providers for exactly those profiles; never mutated once published. */
+  models: Models
+}
+
+/** Constructor options for {@link PiAiAdapter}: the two resolution hooks the plugin owns. */
+export interface PiAiAdapterOptions {
+  /** Per-request network binding owned by the Host. */
+  networkTransport?: () => ProviderNetworkTransport | undefined
+  /** Current validated profiles by provider route; called once per operation. */
+  profiles: () => ReadonlyMap<string, ResolvedPiAiProviderProfile>
+  /**
+   * Resolve the credential for one already-resolved profile; called once per
+   * stream call and frozen for that call, and by `listModels`, which offers no
+   * models while it throws `MISSING_CREDENTIAL`. `undefined` defers to the route's own
+   * pi-ai auth, which for an installed catalog route is its provider-native
+   * ambient discovery; the plugin allows that only for a profile naming no
+   * credential at all, because a named reference that misses throws `LlmError`
+   * `MISSING_CREDENTIAL` rather than falling back.
+   */
+  resolveApiKey: (provider: string, profile: ResolvedPiAiProviderProfile) => Promise<string | undefined>
+  /**
+   * How every collection this adapter builds resolves auth the request-level
+   * `apiKey` override does not cover. Required rather than optional: a
+   * collection built without them gets pi-ai's in-memory default store, which
+   * is empty at every boot and discarded on every configuration change, so a
+   * route whose only method is a login would report itself unconfigured on
+   * every request no matter how often the human signed in.
+   */
+  auth: PiAiAuthInjection
+  /**
+   * Synchronously prepare this call's headers before SDK dispatch. The input
+   * contains a fresh copy of profile headers; attribution is enforced afterward.
+   * Omission preserves profile headers. Throws fail the call with REQUEST_HEADERS
+   * before inference I/O. Do not retain or mutate headers after returning.
+   * Non-TypeError messages become public diagnostics and must exclude secrets;
+   * TypeError details and non-Error values are replaced with safe guidance.
+   * @param request - immutable routing metadata from the prepared call.
+   * @param headers - request-owned headers initialized from the profile.
+   * @returns headers to pass to pi-ai after applying Harness attribution.
+   */
+  prepareHeaders?: (request: PiAiRequestHeaderContext, headers: Headers) => Headers
+  /** Resolve the optional durable attachment service at request time. */
+  resolveAttachments?: () => AttachmentStore | undefined
+  /** Bridge one attachment reference into the current model-tool execution world. */
+  resolveImageAccess?: (attachments: AttachmentStore, ref: ImageAttachmentRef) => ImageAttachmentAccess | undefined
+  /** Observe sanitized image-repair facts after the replacement request is prepared. */
+  onImageRecovery?: (detail: ImageRecoveryDetail) => void
+  /**
+   * Observe one assistant history message degrading to provider-neutral
+   * conversion because its stored replay state is unusable by this build.
+   */
+  onReplayDegrade?: (detail: { provider: string; model: string; reason: string }) => void
+  /**
+   * Observe one request that sent replayed assistant messages without their
+   * signed Anthropic thinking because the request prefix changed or was never
+   * recorded. Stale messages stay omitted, so later requests of the
+   * conversation report them again.
+   */
+  onThinkingOmitted?: (detail: { provider: string; model: string; count: number }) => void
+}
+
+/** Sanitized failure and replacement-request facts; no prompt or image bytes. */
+export interface ImageRecoveryDetail {
+  provider: string
+  model: string
+  code: string
+  attempt: number
+  maxImages: number
+  maxImageBytes?: number
+  imageByteTarget: number
+  maxPixels: number
+  maxTotalBytes: number
+  stage: 'strict-preview' | 'text-only' | 'exhausted'
+  retainedImages: number
+  omittedImages: number
+  maxDimension?: number
+  usage?: TokenUsage
+}
+
+function mergeUsage(previous: TokenUsage | undefined, current: TokenUsage): TokenUsage {
+  if (previous === undefined) return current
+  return {
+    inputTokens: previous.inputTokens + current.inputTokens,
+    outputTokens: previous.outputTokens + current.outputTokens,
+    ...previous.totalTokens === undefined || current.totalTokens === undefined
+      ? {}
+      : { totalTokens: previous.totalTokens + current.totalTokens },
+    ...previous.cacheReadTokens === undefined && current.cacheReadTokens === undefined
+      ? {}
+      : { cacheReadTokens: (previous.cacheReadTokens ?? 0) + (current.cacheReadTokens ?? 0) },
+    ...previous.cacheWriteTokens === undefined && current.cacheWriteTokens === undefined
+      ? {}
+      : { cacheWriteTokens: (previous.cacheWriteTokens ?? 0) + (current.cacheWriteTokens ?? 0) },
+    ...previous.reasoningTokens === undefined && current.reasoningTokens === undefined
+      ? {}
+      : { reasoningTokens: (previous.reasoningTokens ?? 0) + (current.reasoningTokens ?? 0) },
+  }
+}
+
+/** The two auth injectables a pi-ai collection is built with. */
+export interface PiAiAuthInjection {
+  /** Durable storage for credentials pi-ai itself writes: logins, and the refreshes it runs under its own lock. */
+  credentials: CredentialStore
+  /** Ambient lookups a provider performs while resolving its own auth. */
+  authContext: AuthContext
+}
+
+/** Copy profile stream knobs into pi-ai's common option vocabulary. */
+function profileOptions(
+  profile: ResolvedPiAiProviderProfile,
+  reasoning: ModelThinkingLevel | undefined,
+  apiKey: string | undefined,
+): SimpleStreamOptions {
+  const enabledReasoning: ThinkingLevel | undefined = reasoning === 'off' ? undefined : reasoning
+  return {
+    ...apiKey === undefined ? {} : { apiKey },
+    ...enabledReasoning === undefined ? {} : { reasoning: enabledReasoning },
+    ...profile.thinkingBudgets === undefined ? {} : { thinkingBudgets: profile.thinkingBudgets },
+    ...profile.cacheRetention === undefined ? {} : { cacheRetention: profile.cacheRetention },
+    ...profile.transport === undefined ? {} : { transport: profile.transport },
+    ...profile.timeoutMs === undefined ? {} : { timeoutMs: profile.timeoutMs },
+    ...profile.websocketConnectTimeoutMs === undefined ? {} : { websocketConnectTimeoutMs: profile.websocketConnectTimeoutMs },
+    // The agent recovery layer owns visible attempts; one adapter call is one SDK attempt.
+    maxRetries: 0,
+  }
+}
+
+/**
+ * The profile default this exact model can actually take, for DESCRIBING it.
+ * A configured level the model does not support yields none rather than
+ * throwing: `resolveModel` builds the model catalog, and a catalog that fails
+ * takes its whole provider out of every picker — so one mis-set profile field
+ * would hide every model on the route, including the ones that support the
+ * level. The request path still refuses, which is where a bad configuration
+ * belongs: describing what a model can do must not fail because a deployment
+ * asked it for something it cannot.
+ * @param model - the resolved model descriptor.
+ * @param effort - the profile's configured level, if any.
+ * @returns the level when this model supports it, otherwise undefined.
+ */
+function describableReasoningLevel(
+  model: Model<Api>,
+  effort: ReasoningEffortIdType | ModelThinkingLevel | undefined,
+): ModelThinkingLevel | undefined {
+  if (effort === undefined) return undefined
+  return getSupportedThinkingLevels(model).some(level => level === effort)
+    ? effort as ModelThinkingLevel
+    : undefined
+}
+
+/** Validate an explicit Harness/profile effort without invoking pi-ai's clamp. */
+function resolveReasoningLevel(
+  model: Model<Api>,
+  effort: ReasoningEffortIdType | ModelThinkingLevel | undefined,
+): ModelThinkingLevel | undefined {
+  if (effort === undefined) return undefined
+  const supported = getSupportedThinkingLevels(model)
+  if (supported.some(level => level === effort)) return effort as ModelThinkingLevel
+  throw new LlmError(
+    `pi-ai provider "${model.provider}" model "${model.id}" does not support reasoning effort "${effort}"`,
+    'UNSUPPORTED_REASONING_EFFORT',
+  )
+}
+
+/**
+ * Selectable reasoning efforts for one model, or nothing at all.
+ *
+ * A model that carries no reasoning metadata — every hand-declared one, and
+ * every catalog model pi-ai marks as non-reasoning — is reported by pi-ai as
+ * supporting the single level `off`. Passing that through would offer a control
+ * that cannot do what it says: `off` is translated to *omitting* the reasoning
+ * option, which for such a model is byte-for-byte the same request as naming no
+ * effort — so a provider whose own default is to think would keep thinking with
+ * `off` selected. Omitting `reasoning` entirely is the seam's way of saying the
+ * capability is unavailable, which leaves the surface offering only the
+ * provider's default.
+ * @param model - the resolved model descriptor.
+ * @param defaultLevel - the profile's configured effort, already validated.
+ * @returns the `reasoning` field, or an empty object when none can be offered.
+ */
+function reasoningInfo(
+  model: Model<Api>,
+  defaultLevel: ModelThinkingLevel | undefined,
+): Pick<LlmResolvedModelInfo, 'reasoning'> | Record<string, never> {
+  if (!model.reasoning) return {}
+  const levels = getSupportedThinkingLevels(model)
+  return {
+    reasoning: {
+      efforts: levels.map(level => ({
+        id: brandString<ReasoningEffortIdType>(level),
+        name: `${level.charAt(0).toUpperCase()}${level.slice(1)}`,
+      })),
+      ...defaultLevel === undefined ? {} : { defaultEffort: brandString<ReasoningEffortIdType>(defaultLevel) },
+    },
+  }
+}
+
+/** Native header TypeErrors can echo credentials; other plugin errors own their public message. */
+function requestHeaderDiagnostic(error: unknown): string {
+  if (error instanceof TypeError) {
+    return 'TypeError during header preparation; check the contributing plugin\'s header names, values, and configuration'
+  }
+  return error instanceof Error
+    ? error.message
+    : 'the contributing plugin threw a non-Error value; throw an Error with a safe diagnostic'
+}
+
+/** Prepare request-owned headers without allowing contributors to replace attribution. */
+function requestHeaders(
+  configured: Readonly<Record<string, string>> | undefined,
+  options: GenerateOptions<string>,
+  baseURL: string,
+  prepare: PiAiAdapterOptions['prepareHeaders'],
+): Record<string, string> {
+  try {
+    const initial = new Headers()
+    // Profile aliases overwrite case-insensitively; the Headers constructor appends them.
+    for (const [name, value] of Object.entries(configured ?? {})) initial.set(name, value)
+    const request: PiAiRequestHeaderContext = Object.freeze({
+      provider: options.provider,
+      model: options.model,
+      baseURL,
+      ...options.sessionId === undefined ? {} : { sessionId: options.sessionId },
+      ...options.purpose === undefined ? {} : { purpose: options.purpose },
+    })
+    const headers = prepare === undefined ? initial : prepare(request, initial)
+    for (const [name, value] of Object.entries(attributionHeaders())) headers.set(name, value)
+    return Object.fromEntries(headers)
+  } catch (error) {
+    throw new LlmError(
+      `pi-ai request header preparation failed for provider "${options.provider}": ${requestHeaderDiagnostic(error)}`,
+      'REQUEST_HEADERS', { cause: error },
+    )
+  }
+}
+
+/**
+ * pi-ai-backed multi-provider adapter. Each operation reads the current
+ * profiles, so a configuration change reaches the next request without a
+ * restart; model descriptors come from the collection those profiles built.
+ */
+export class PiAiAdapter extends LlmAdapter {
+  private snapshot: PiAiSnapshot | undefined
+
+  constructor(private readonly config: PiAiAdapterOptions) {
+    super()
+  }
+
+  override imageRequestTarget(provider: string, model: string, image: ImageAttachmentRef) {
+    const snapshot = this.current()
+    const selected = this.modelOf(snapshot, provider, model)
+    const profile = this.profileOf(snapshot, provider)
+    return requestImageTarget(image, resolveImageRequestBudget(selected, profile))
+  }
+
+  /**
+   * The snapshot for the current profiles. Resolution memoizes its result, so
+   * an unchanged configuration is recognized by identity; a changed one gets a
+   * brand-new collection, leaving any snapshot an operation already captured
+   * untouched for as long as that operation holds it.
+   */
+  private current(): PiAiSnapshot {
+    const profiles = this.config.profiles()
+    if (this.snapshot?.profiles === profiles) return this.snapshot
+    const models: MutableModels = createModels(this.config.auth)
+    for (const profile of profiles.values()) {
+      if (profile.piProvider !== undefined) models.setProvider(profile.piProvider)
+    }
+    this.snapshot = { profiles, models }
+    return this.snapshot
+  }
+
+  /** The profile for one route within one snapshot, or the not-owned failure. */
+  private profileOf(snapshot: PiAiSnapshot, provider: string): ResolvedPiAiProviderProfile {
+    const profile = snapshot.profiles.get(provider)
+    if (profile === undefined) {
+      throw new LlmError(`pi-ai adapter does not own provider "${provider}"`, 'NO_ADAPTER')
+    }
+    return profile
+  }
+
+  /** The configured descriptor for one exact route/model pair within one snapshot. */
+  private modelOf(snapshot: PiAiSnapshot, provider: string, model: string): Model<Api> {
+    const profile = this.profileOf(snapshot, provider)
+    const failure = profile.modelErrors.get(model)
+      ?? (profile.piProvider === undefined ? profile.catalogError : undefined)
+    if (failure !== undefined) throw new LlmError(failure, 'INVALID_CONFIG')
+    const resolved = snapshot.models.getModel(provider, model)
+    if (resolved === undefined) {
+      throw new LlmError(`pi-ai provider "${provider}" has no configured model "${model}"`, 'UNKNOWN_MODEL')
+    }
+    return resolved
+  }
+
+  override providerInfo(provider: string): LlmProviderInfo {
+    // The configured name, not the route key: `displayName` exists so a
+    // deployment can label a route, and a label only the configuration surface
+    // reads would leave every selector showing the raw key.
+    return { id: provider, name: this.current().profiles.get(provider)?.displayName ?? provider }
+  }
+
+  override providerRetryPolicy(provider: string): ResolvedRetryPolicy | undefined {
+    return this.current().profiles.get(provider)?.retryPolicy
+  }
+
+  override listModels(provider: string): Promise<readonly LlmModelInfo[]> {
+    return Promise.resolve().then(async () => {
+      const snapshot = this.current()
+      const profile = this.profileOf(snapshot, provider)
+      try { await this.config.resolveApiKey(provider, profile) }
+      catch (error) {
+        // A route whose named key does not resolve cannot serve a request, so it offers no models until the key is stored.
+        if (error instanceof LlmError && error.code === 'MISSING_CREDENTIAL') return []
+        throw error
+      }
+      return snapshot.models.getModels(provider).map(model => ({
+        provider,
+        id: model.id,
+        name: model.name,
+        inputModalities: [...model.input],
+      }))
+    })
+  }
+
+  override resolveModel(
+    provider: string,
+    model: string,
+    _signal?: AbortSignal,
+  ): Promise<LlmResolvedModelInfo> {
+    return Promise.resolve().then(() => {
+      const snapshot = this.current()
+      return this.modelInfo(snapshot, provider, model)
+    })
+  }
+
+  private modelInfo(snapshot: PiAiSnapshot, provider: string, model: string): LlmResolvedModelInfo {
+    const profile = this.profileOf(snapshot, provider)
+    const resolvedModel = this.modelOf(snapshot, provider, model)
+    const defaultLevel = describableReasoningLevel(resolvedModel, profile.reasoning)
+    // Only a cap the deployment configured is a request default; the
+    // catalog's `maxTokens` sizes the model and stops there.
+    const configuredMaxTokens = profile.configuredMaxTokens.get(model)
+    const responses = resolvedModel.api === 'openai-responses'
+    const supportsStrict = resolvedModel.compat && 'supportsStrictMode' in resolvedModel.compat && resolvedModel.compat.supportsStrictMode === true
+    return {
+      provider,
+      id: model,
+      name: resolvedModel.name,
+      inputModalities: [...resolvedModel.input],
+      context: { contextWindow: resolvedModel.contextWindow },
+      ...configuredMaxTokens === undefined ? {} : { defaultMaxTokens: configuredMaxTokens },
+      ...reasoningInfo(resolvedModel, defaultLevel),
+      ...conversationUpdates(resolvedModel),
+      ...responses ? { toolSchema: supportsStrict ? 'explicit-non-strict' : 'provider-default' } : {},
+    }
+  }
+
+  override prepareCall(provider: string, model: string, _signal?: AbortSignal): Promise<PreparedAdapterCall> {
+    const snapshot = this.current()
+    return Promise.resolve({
+      model: this.modelInfo(snapshot, provider, model),
+      stream: options => this.streamWithSnapshot(options, snapshot),
+    })
+  }
+
+  stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+    return this.streamWithSnapshot(options, this.current())
+  }
+
+  private async * streamWithSnapshot(
+    options: GenerateOptions,
+    snapshot: PiAiSnapshot,
+  ): AsyncIterable<StreamChunk> {
+    if (options.stop !== undefined) {
+      throw new LlmError('llm-pi-ai does not support GenerateOptions.stop', 'UNSUPPORTED_OPTION')
+    }
+    // One capture per stream call, taken before any await: the profile, the
+    // model descriptor, and the collection all come from the same immutable
+    // snapshot, and the credential freezes with them. A configuration change
+    // mid-request builds a separate snapshot, so this request finishes under
+    // the one it started with and the next call picks up the new one.
+    const profile = this.profileOf(snapshot, options.provider)
+    let model = this.modelOf(snapshot, options.provider, options.model)
+    const literalField = options.omitProviderExtensions === true ? literalWireField(model.api) : undefined
+    if (literalField !== undefined && model.api === 'anthropic-messages') {
+      const anthropic = model as Model<'anthropic-messages'>
+      // Put effort in output_config and do not invite the server to change models.
+      if (anthropic.compat?.supportsMidConvoEffort === true || anthropic.compat?.allowedFallbackModels !== undefined) {
+        model = { ...anthropic, compat: { ...anthropic.compat, supportsMidConvoEffort: false, allowedFallbackModels: [] } }
+      }
+    }
+    const updates = conversationUpdates(model)
+    // pi-ai collapses Anthropic tool updates without an initially active declaration.
+    const tools = options.tools ?? []
+    const needsPlaceholder = model.api === 'anthropic-messages' && updates.toolUpdate === 'in-history'
+      && tools.every(tool => tool.deferLoading === true)
+      && options.messages.some(message => message.role === 'developer'
+        && message.content.some(block => block.type === 'tool-addition' || block.type === 'tool-removal'))
+    const request = needsPlaceholder
+      ? { ...options, tools: [ANTHROPIC_TOOL_UPDATE_PLACEHOLDER, ...tools] }
+      : options
+    const reasoning = resolveReasoningLevel(
+      model,
+      options.reasoningEffort ?? profile.reasoning,
+    )
+    const scopedFetch = this.config.networkTransport?.()?.inference({
+      providerId: options.provider,
+      wireModelId: options.model,
+      origin: new URL(model.baseUrl).origin,
+      ...(profile.apiKeyEnv === undefined ? {} : { credentialOwner: profile.apiKeyEnv }),
+    }, options.reportDispatch && (() => options.reportDispatch?.({ kind: 'transport' })))
+    const apiKey = await this.config.resolveApiKey(options.provider, profile)
+    if (literalField !== undefined && model.api === 'anthropic-messages' && (!apiKey || apiKey.includes('sk-ant-oat'))) {
+      throw new LlmError('Clean Anthropic Messages requires an explicit API-key route; SDK OAuth inserts the Claude Code identity.', 'LITERAL_WIRE_UNSUPPORTED')
+    }
+    const scoped = scopedStreamOptions({
+      api: model.api, ...(profile.transport === undefined ? {} : { transport: profile.transport }), fetch: scopedFetch, apiKey,
+    })
+
+    const consumer = new AbortController()
+    const upstream = options.signal === undefined
+      ? consumer.signal
+      : AbortSignal.any([options.signal, consumer.signal])
+    const streamIdleTimeoutMs = profile.streamIdleTimeoutMs
+    using watchdog = idleWatchdog(upstream, streamIdleTimeoutMs, 'LLM_STREAM_IDLE_TIMEOUT')
+
+    let recoveryUsage: TokenUsage | undefined
+    let usageEmitted = false
+    try {
+      const containsImage = options.messages.some(message => contentHasImage(message.content))
+      if (containsImage && !model.input.includes('image')) {
+        throw new LlmError(`pi-ai model "${model.id}" does not support image input`, 'UNSUPPORTED_CONTENT')
+      }
+      const attachments = containsImage ? this.config.resolveAttachments?.() : undefined
+      if (containsImage && attachments === undefined) {
+        throw new LlmError('pi-ai image input requires the durable attachment service', 'UNSUPPORTED_CONTENT')
+      }
+      const onReplayDegrade = (reason: string): void => {
+        this.config.onReplayDegrade?.({ provider: options.provider, model: options.model, reason })
+      }
+      const hasImageLimits = model.api === 'anthropic-messages' || Object.keys(profile.requestImageLimits ?? {}).length > 0
+      const limits = hasImageLimits ? resolveImageLimits(model.api, profile.requestImageLimits) : undefined
+      let failedUsage: TokenUsage | undefined
+      for (let recovery = 0; recovery <= 2; recovery++) {
+        const prefixDigests: PrefixDigests = new Map()
+        const converted = attachments === undefined
+          ? toPiContext(request, undefined, onReplayDegrade, updates.systemPromptUpdate === 'in-history', prefixDigests)
+          : await toPiContext({ ...request, signal: watchdog.signal }, {
+            attachments,
+            resolveImageAccess: ref => this.config.resolveImageAccess?.(attachments, ref),
+            maxRequestImageBytes: profile.maxRequestImageBytes,
+            ...limits === undefined ? {} : {
+              limits: {
+                ...limits,
+                ...(recovery === 0 && profile.requestImageMaxDimension !== undefined && profile.requestImageLimits?.manyImageMaxDimension === undefined
+                  ? { manyImageMaxDimension: profile.requestImageMaxDimension } : {}),
+              },
+              recovery,
+            },
+            maxRequestImages: profile.maxRequestImages,
+            imageOffloadCountQuantum: profile.imageOffloadCountQuantum,
+            requestImagePolicy: resolveImageRequestBudget(model, profile),
+          }, onReplayDegrade, updates.systemPromptUpdate === 'in-history', prefixDigests)
+        const manualThinking = model.reasoning && reasoning !== undefined && reasoning !== 'off'
+          && (model as Model<'anthropic-messages'>).compat?.forceAdaptiveThinking !== true
+        const { context, digest } = bindThinkingToPrefix(converted, model.api, prefixDigests, manualThinking, (count) => {
+          this.config.onThinkingOmitted?.({ provider: options.provider, model: options.model, count })
+        })
+        const retainedImages = context.messages.reduce((count, message) => count + (Array.isArray(message.content)
+          ? message.content.filter(block => block.type === 'image').length : 0), 0)
+        if (recovery > 0) {
+          this.config.onImageRecovery?.({
+            provider: options.provider, model: options.model, code: 'IMAGE_LIMIT',
+            attempt: recovery + 1,
+            maxImages: recovery === 1 ? Math.min(limits?.maxImages ?? Infinity, limits?.recoveryMaxImages ?? 20) : 0,
+            ...limits?.maxImageBytes === undefined ? {} : { maxImageBytes: limits.maxImageBytes },
+            imageByteTarget: profile.maxImageBytes ?? resolveImageRequestBudget(model, profile).maxImageBytes, maxPixels: profile.requestImagePixelBudget,
+            maxTotalBytes: Math.min(limits?.maxTotalBytes ?? Infinity, profile.maxRequestImageBytes),
+            stage: recovery === 1 ? 'strict-preview' : 'text-only',
+            retainedImages, omittedImages: imageCount(options.messages) - retainedImages,
+            ...recovery === 1 ? { maxDimension: imageDimensionLimit(limits ?? {}, retainedImages, recovery) ?? 1568 } : {},
+            ...failedUsage === undefined ? {} : { usage: failedUsage },
+          })
+        }
+        // SDKs can throw before pi-ai calls onResponse, then flatten the error to text.
+        // Read only the header on the attempt's fetch, before handing the response back.
+        let providerRetryAfterMs: number | undefined
+        let literalFailure: LlmError | undefined
+        const observeResponse = supportsResponseObservation(model.api)
+        const events = snapshot.models.streamSimple(model, context, {
+          ...profileOptions(profile, reasoning, apiKey),
+          ...scoped,
+          ...options.temperature === undefined ? {} : { temperature: options.temperature },
+          ...options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens },
+          ...literalField !== undefined || options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },
+          signal: watchdog.signal,
+          ...literalField === undefined ? {} : { transport: 'sse' as const, cacheRetention: 'none' as const,
+            onProviderStreamEvent: (event: unknown) => {
+              try { checkLiteralResponse(event, model.id) }
+              catch (error: unknown) {
+                if (error instanceof LlmError) literalFailure = error
+                throw error
+              }
+            },
+          },
+          ...literalField !== undefined || observeResponse || scoped.fetch !== undefined ? {
+            fetch: async (input, init) => {
+              watchdog.signal.throwIfAborted()
+              if (literalField !== undefined) {
+                try { await checkLiteralWire(input, init, literalField, model.id, tools, options.messages) }
+                catch (error: unknown) {
+                  literalFailure = error instanceof LlmError ? error
+                    : new LlmError('Clean evaluation could not inspect the serialized request.', 'LITERAL_WIRE_VIOLATION', { cause: error })
+                  throw literalFailure
+                }
+                watchdog.signal.throwIfAborted()
+              }
+              providerRetryAfterMs = undefined
+              const pending = (scoped.fetch ?? fetch)(input, { ...init, redirect: 'error' })
+              if (scoped.fetch === undefined) options.reportDispatch?.({ kind: 'transport' })
+              return observeResponse ? pending.then((response) => {
+                if (response.status >= 400) {
+                  providerRetryAfterMs = parseRetryAfter(response.headers.get('retry-after'), Date.now())
+                }
+                return response
+              }) : pending
+            },
+          } : {},
+          ...options.reportDispatch === undefined ? {} : {
+            onResponse: () => options.reportDispatch?.({ kind: 'response' }),
+          },
+          // Profile headers are deployment-owned; attribution names are
+          // Harness-owned and therefore win collisions.
+          headers: requestHeaders(profile.headers, options, model.baseUrl, this.config.prepareHeaders),
+        })
+        const iterator = toStreamChunks(events, model.contextWindow, options.signal, model.id, digest)[Symbol.asyncIterator]()
+        let exhausted = false
+        let retryImageLimits = false
+        let emittedContent = false
+        let usage: Extract<StreamChunk, { type: 'usage' }> | undefined
+        try {
+          while (true) {
+            const result = await watchdog.next(iterator)
+            if (literalFailure !== undefined) throw literalFailure
+            if (result.done) {
+              exhausted = true
+              return
+            }
+            let chunk = result.value
+            if (chunk.type === 'finish' && chunk.reason.kind === 'error' && providerRetryAfterMs !== undefined) {
+              chunk = { ...chunk, reason: { kind: 'error', failure: { ...chunk.reason.failure, providerRetryAfterMs } } }
+            }
+            if (chunk.type === 'usage') {
+              usage = chunk
+              continue
+            }
+            if (chunk.type === 'finish' && chunk.reason.kind === 'error' && chunk.reason.failure.code === 'IMAGE_LIMIT') {
+              if (limits !== undefined && containsImage && !emittedContent && recovery < 2 && !options.signal?.aborted) {
+                failedUsage = usage?.usage
+                if (failedUsage !== undefined) recoveryUsage = mergeUsage(recoveryUsage, failedUsage)
+                retryImageLimits = true
+                exhausted = true
+                await iterator.return(undefined)
+                break
+              }
+              if (limits !== undefined) this.config.onImageRecovery?.({
+                provider: options.provider, model: options.model, code: chunk.reason.failure.code,
+                attempt: recovery + 1, stage: 'exhausted', retainedImages,
+                omittedImages: imageCount(options.messages) - retainedImages,
+                maxImages: recovery >= 2 ? 0 : limits.maxImages ?? retainedImages,
+                ...limits.maxImageBytes === undefined ? {} : { maxImageBytes: limits.maxImageBytes },
+                imageByteTarget: profile.maxImageBytes ?? resolveImageRequestBudget(model, profile).maxImageBytes, maxPixels: profile.requestImagePixelBudget,
+                maxTotalBytes: Math.min(limits.maxTotalBytes ?? Infinity, profile.maxRequestImageBytes),
+                ...usage === undefined ? {} : { usage: usage.usage },
+              })
+              if (usage !== undefined) {
+                usageEmitted = true
+                yield { type: 'usage', usage: mergeUsage(recoveryUsage, usage.usage) }
+              }
+              yield { ...chunk, reason: { kind: 'error', failure: {
+                ...chunk.reason.failure,
+                code: 'INVALID_REQUEST',
+                message: `Image-limit recovery failed after ${recovery + 1} request(s). Images were ${recovery === 2 ? 'replaced with text placeholders' : 'bounded for this provider'}; switch models or attach fewer/smaller images. Provider: ${chunk.reason.failure.message}`,
+              } } }
+              return
+            }
+            if (chunk.type === 'finish' && usage !== undefined) {
+              usageEmitted = true
+              yield { type: 'usage', usage: mergeUsage(recoveryUsage, usage.usage) }
+            }
+            if (chunk.type !== 'finish') emittedContent = true
+            if (chunk.type === 'finish' && recovery > 0 && chunk.replayState !== undefined
+              && typeof chunk.replayState.response === 'object' && chunk.replayState.response !== null
+              && !Array.isArray(chunk.replayState.response)) {
+              yield { ...chunk, replayState: { ...chunk.replayState, response: {
+                ...chunk.replayState.response,
+                imageRecovery: { attempts: recovery, stage: recovery === 1 ? 'strict-preview' : 'text-only',
+                  omittedImages: imageCount(options.messages) - retainedImages },
+              } } }
+            } else yield chunk
+          }
+        } finally {
+          if (!exhausted) {
+            consumer.abort('pi-ai stream consumer stopped')
+            // A demand the deadline abandoned can stay pending forever, and this
+            // generator queues its return behind it; the abort above owns SDK termination.
+            /* v8 ignore next -- the detached drain only rejects while unwinding an abandoned stream. */
+            void iterator.return(undefined).catch(() => {})
+          }
+        }
+        if (!retryImageLimits) return
+      }
+    } catch (error: unknown) {
+      if (recoveryUsage !== undefined && !usageEmitted) yield { type: 'usage', usage: recoveryUsage }
+      if (timeoutOf(watchdog.signal, 'LLM_STREAM_IDLE_TIMEOUT') !== undefined) {
+        throw new LlmError(`pi-ai stream idle timeout after ${streamIdleTimeoutMs}ms`, 'TIMEOUT', { cause: error })
+      }
+      if (options.signal?.aborted) {
+        throw new LlmError('pi-ai request aborted by caller', 'ABORTED', { cause: error })
+      }
+      throw error
+    } finally {
+      consumer.abort('pi-ai stream consumer stopped')
+    }
+  }
+}

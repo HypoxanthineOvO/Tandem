@@ -1,0 +1,120 @@
+/* Continuity rows reuse the shared DisclosureRow and DockPanel; these rules
+   only lay out their one-line summaries and expanded details. Every summary
+   ellipsizes, so a narrow (about 420px) column never overflows. */
+
+.chatRow {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rowSummary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: 8px;
+  overflow: hidden;
+  font-size: 12px;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.separator {
+  flex: none;
+  color: var(--dsw-alias-label-caption);
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 4px 0 8px 22px;
+}
+
+.detailNote,
+.detailHeading {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.detailList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 4px 0 8px 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.detail .detailList {
+  margin: 0;
+}
+
+.detailItem {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+.fieldKey {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.fieldValue {
+  min-width: 0;
+}
+
+.outcome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Branch bring-back action: the outlined control sits with the send side and
+   keeps its label; the trailing composer group wraps instead of overflowing. */
+.bringBackWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bringBackOutcome {
+  min-width: 0;
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.pendingList {
+  display: grid;
+  gap: 4px;
+  padding: 0 12px;
+  list-style: none;
+}
+
+.pendingRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--dsh-type-control-size);
+}
+
+.pendingRow > span:last-child {
+  color: var(--dsw-alias-label-secondary);
+}
