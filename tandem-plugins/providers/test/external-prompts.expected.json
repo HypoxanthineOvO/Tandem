@@ -1,0 +1,22 @@
+{
+  "executor": {
+    "prompt": "先读这些文件：\n- 材料.md\n\n[派工约定]\n难度：standard；验证：targeted（只做与本改动直接相关的最小验证）。\n[/派工约定]\n\n请核对任务要求并给出结果。",
+    "continuationInstructions": null,
+    "externalReadonlyTask": false
+  },
+  "reviewer": {
+    "prompt": "先读这些文件：\n- 材料.md\n\n[角色工作要求：reviewer]\n只做阅读和分析，不改动文件或环境。\n请结合材料给出清楚、具体的结果。\n[/角色工作要求]\n\n[派工约定]\n难度：standard；验证：targeted（只做与本改动直接相关的最小验证）。\n[/派工约定]\n\n请核对任务要求并给出结果。",
+    "continuationInstructions": "本轮仍只做阅读和分析，请勿改动文件或环境。",
+    "externalReadonlyTask": true
+  },
+  "consultant": {
+    "prompt": "先读这些文件：\n- 材料.md\n\n[角色工作要求：consultant]\n只做阅读和分析，不改动文件或环境。\n请结合材料给出清楚、具体的结果。\n[/角色工作要求]\n\n[派工约定]\n难度：standard；验证：targeted（只做与本改动直接相关的最小验证）。\n[/派工约定]\n\n请核对任务要求并给出结果。",
+    "continuationInstructions": "本轮仍只做阅读和分析，请勿改动文件或环境。",
+    "externalReadonlyTask": true
+  },
+  "writer": {
+    "prompt": "先读这些文件：\n- 材料.md\n\n[角色工作要求：writer]\n请结合材料给出清楚、具体的结果。\n[/角色工作要求]\n\n[派工约定]\n难度：standard；验证：targeted（只做与本改动直接相关的最小验证）。\n[/派工约定]\n\n请核对任务要求并给出结果。",
+    "continuationInstructions": null,
+    "externalReadonlyTask": false
+  }
+}

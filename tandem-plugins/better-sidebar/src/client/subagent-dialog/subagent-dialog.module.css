@@ -1,0 +1,83 @@
+/* Subagent dialog page (spec 04 §3.3): switch bar over the selected child. */
+.root { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--dsh-space-1);
+  padding: var(--dsh-space-1-5) var(--dsh-space-2);
+  overflow-x: auto;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+.barFill { flex: 1; }
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  max-width: 180px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-xl);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.chipSelected { border-color: var(--dsw-alias-border-selected); background: var(--dsw-alias-interactive-bg-hover); }
+.chipMain {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dsh-space-1);
+  min-width: 0;
+  height: var(--dsh-control-h-sm);
+  padding: 0 var(--dsh-space-1) 0 var(--dsh-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsh-type-meta);
+  cursor: pointer;
+}
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--dsh-space-5);
+  height: var(--dsh-space-5);
+  border-radius: 50%;
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary);
+  font: var(--dsh-type-micro);
+}
+.chipLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.runningDot { flex: none; width: var(--dsh-space-1-5); height: var(--dsh-space-1-5); border-radius: 50%; background: var(--dsh-accent); }
+.chipClose {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--dsh-space-5);
+  height: var(--dsh-space-5);
+  margin-inline-end: var(--dsh-space-1);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+}
+.chipClose:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.overflow, .openMain {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--dsh-space-0-5);
+  height: var(--dsh-control-h-sm);
+  padding: 0 var(--dsh-space-2);
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: var(--dsh-type-meta);
+  cursor: pointer;
+}
+.overflow:hover, .openMain:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.body { position: relative; flex: 1; min-height: 0; }
+.child { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
+.child[hidden] { display: none; }
+.empty { padding: var(--dsh-space-6) var(--dsh-space-3); color: var(--dsw-alias-label-tertiary); font: var(--dsh-type-control); text-align: center; }

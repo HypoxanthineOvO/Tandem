@@ -1,0 +1,52 @@
+{
+  "executor-light": {
+    "label": "Executor · Light",
+    "access": "write",
+    "description": "步骤和命令明确的机械工作、简单修改、整理"
+  },
+  "executor": {
+    "label": "Executor",
+    "access": "write",
+    "description": "一般实现和调研、跨文件实现与合并"
+  },
+  "mentor": {
+    "label": "Mentor",
+    "access": "write",
+    "description": "反复卡住的工程问题、复杂工程分析与方案"
+  },
+  "reviewer": {
+    "label": "Reviewer",
+    "access": "read",
+    "description": "阶段工作合并后、交付前集中审查"
+  },
+  "consultant": {
+    "label": "Consultant",
+    "access": "read",
+    "description": "知识性问题、跨领域判断与审查复核"
+  },
+  "writer": {
+    "label": "Writer",
+    "access": "write",
+    "description": "文稿"
+  },
+  "frontend": {
+    "label": "Frontend",
+    "access": "write",
+    "description": "前端与交互"
+  },
+  "media": {
+    "label": "Media",
+    "access": "write",
+    "description": "视频、动画和演示文稿"
+  },
+  "computer": {
+    "label": "Computer",
+    "access": "write",
+    "description": "操作电脑并核对界面"
+  },
+  "reviewer-doc": {
+    "label": "文稿审查",
+    "access": "read",
+    "description": "文稿定稿前的内容、结构与表达审查"
+  }
+}

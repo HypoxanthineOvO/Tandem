@@ -1,0 +1,11 @@
+The Devin wire protocol, model normalization and schema compatibility implementation
+in src/devin is adapted from VSPi, MIT License, Copyright (c) 2026 Moonshot AI.
+The original license is retained in LICENSE. The DSH integration and account UI
+are maintained separately in this package.
+
+Subscription response fields were verified against provider responses and the MIT
+projects V1ki/dsh-plugin-subscriptions and alexisvaleev/dsh-devin-limits. No provider
+credentials or machine-specific account data are included in this package.
+
+Brand icons: @lobehub/icons-static-svg 1.101.0, LobeHub, MIT.
+See THIRD-PARTY-LICENSES/lobehub-icons-MIT.txt.

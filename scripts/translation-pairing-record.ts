@@ -10,6 +10,7 @@ import { basename } from 'node:path'
 import type { Nodes, RootContent } from 'mdast'
 import {
   normalizeTranslationMarkdownLinkEdits,
+  TANDEM_README_PAIR,
   type TranslationLinkContext,
   type TranslationLinkDestinationEdit,
   type TranslationLinkNormalization,
@@ -48,6 +49,7 @@ const HASH_LINE = /^ {2}(en|zh): ([0-9a-f]{16})$/
  * @returns The complete three-path pair.
  */
 export function translationPairPaths(source: string): TranslationPairPaths {
+  if (source === TANDEM_README_PAIR.source) return TANDEM_README_PAIR
   if (!source.endsWith('.md') || source.endsWith('.zh.md')) {
     throw new Error(`expected an English Markdown path, received ${JSON.stringify(source)}`)
   }

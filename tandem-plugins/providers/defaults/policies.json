@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "primaryRecheckMs": 600000,
+  "retry": { "maxRetries": 8, "baseDelayMs": 1000, "multiplier": 4, "maxDelayMs": 300000, "maxElapsedMs": 1800000, "goalMaxRetries": 100, "goalMaxElapsedMs": 21600000, "fallbackOnTransient": false },
+  "modelChains": {
+    "gpt": {
+      "terra": [{ "provider": "kimi-coding", "model": "kimi-for-coding" }, { "provider": "zai-coding-cn", "model": "glm-5.3" }],
+      "other": [{ "provider": "kimi-coding", "model": "k3.1-pro" }, { "provider": "zai-coding-cn", "model": "glm-5.3" }]
+    },
+    "other": []
+  },
+  "roleRules": {
+    "consultant": { "stop": true }, "computer": { "stop": true },
+    "reviewer": { "gptMaxHops": 1 }, "mentor": { "gptMaxHops": 1 },
+    "writer": { "gemini": [{ "provider": "deepseek-official", "model": "deepseek-flash" }] },
+    "frontend": { "opus": [{ "provider": "deepseek-official", "model": "deepseek-flash" }] },
+    "media": { "opus": [{ "provider": "deepseek-official", "model": "deepseek-flash" }], "requireExplicit": true }
+  },
+  "cpaFailover": "unavailable",
+  "teamsStateDir": ".agent-teams"
+}

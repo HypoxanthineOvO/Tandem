@@ -22,6 +22,7 @@ import {
 } from './translation-pairing-record.ts'
 import {
   languageSwitcherTargets,
+  pairAnchorOfArgument,
   parseTranslationMarkdown,
   parseTranslationPairingCliArgs,
   parseTranslationPairingManifest,
@@ -37,6 +38,7 @@ import {
 import {
   hasLanguageSwitcher,
   normalizeTranslationMarkdownLinks,
+  TANDEM_README_PAIR,
   translationLinkLocaleViolations,
 } from './translation-links.ts'
 
@@ -123,7 +125,7 @@ if (request.scope === 'pairs') {
 }
 const translations = [...files].filter(f => f.endsWith('.zh.md')).sort()
 const metas = [...files].filter(f => f.endsWith('.i18n.yaml')).sort()
-const sources = [...files].filter(f => f.endsWith('.md') && !f.endsWith('.zh.md')).sort()
+const sources = [...files].filter(f => f.endsWith('.md') && !f.endsWith('.zh.md') && f !== TANDEM_README_PAIR.zh).sort()
 
 if (request.scope === 'pairs') {
   const rejected = request.anchors.filter(anchor => !isTranslationScopeFile(anchor) || isExcluded(anchor))
@@ -200,7 +202,7 @@ for (const source of sources) {
 // caught from either remnant.
 const pairAnchors = new Set<string>()
 for (const zh of translations) pairAnchors.add(zh.replace(/\.zh\.md$/, '.md'))
-for (const meta of metas) pairAnchors.add(meta.replace(/\.i18n\.yaml$/, '.md'))
+for (const meta of metas) pairAnchors.add(pairAnchorOfArgument(meta))
 
 for (const source of [...pairAnchors].sort()) {
   const paths = translationPairPaths(source)

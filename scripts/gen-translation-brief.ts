@@ -298,7 +298,7 @@ if (requested.length > 0) {
   const discovered = new Set<string>()
   for (const match of globSync('**/*.i18n.yaml', { cwd: root, exclude: TRANSLATION_SCOPE_GLOB_EXCLUDES })) {
     const normalized = match.split(sep).join('/')
-    if (isTranslationScopeFile(normalized)) discovered.add(normalized.replace(/\.i18n\.yaml$/, '.md'))
+    if (isTranslationScopeFile(normalized)) discovered.add(pairAnchorOfArgument(normalized))
   }
   anchors = [...discovered].sort()
 }

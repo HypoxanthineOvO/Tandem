@@ -14,6 +14,7 @@ import type { Nodes } from 'mdast'
 import {
   languageSwitcherLinkOffset,
   semanticTranslationLinkNodeTarget,
+  TANDEM_README_PAIR,
   type TranslationLinkContext,
 } from './translation-links.ts'
 
@@ -161,6 +162,8 @@ function isTranslationSourceExcluded(file: string): boolean {
 
 /** Whether one discovered Markdown or sidecar path belongs to the bilingual source corpus. */
 export function isTranslationScopeFile(file: string): boolean {
+  if (file === TANDEM_README_PAIR.source) return true
+  if (file === 'README.zh.md') return false
   return !file.startsWith('.agents/notes/archived/')
     && !isTranslationSourceExcluded(file) && (README_ARTIFACT.test(file)
     || ROOT_PAIRED_DOCUMENT_ARTIFACT.test(file)
@@ -222,6 +225,8 @@ export function translationPairSourcePredicate(
  */
 export function pairAnchorOfArgument(argument: string): string {
   const normalized = argument.split('\\').join('/').replace(/^\.\//, '')
+  if (normalized === 'README' || normalized === 'README.zh.md'
+    || normalized === TANDEM_README_PAIR.zh || normalized === TANDEM_README_PAIR.meta) return TANDEM_README_PAIR.source
   if (normalized.endsWith('.zh.md')) return `${normalized.slice(0, -'.zh.md'.length)}.md`
   if (normalized.endsWith('.i18n.yaml')) return `${normalized.slice(0, -'.i18n.yaml'.length)}.md`
   if (normalized.endsWith('.md')) return normalized

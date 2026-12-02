@@ -1,0 +1,6 @@
+- insert:
+    - id: tandem-providers
+      name: tandem-providers
+      config:
+        # Empty resolves dynamically to $DSH_HOME/roles; no machine-specific path.
+        roleManualDir: ""

@@ -1,0 +1,23 @@
+.vsp-technical-result{min-width:0;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:20px}
+.vsp-technical-summary{display:flex;align-items:center;gap:7px;width:100%;min-width:0;padding:5px 0;border:0;background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.vsp-technical-summary:hover{color:var(--dsw-alias-label-primary)}
+.vsp-technical-summary:focus-visible,.vsp-technical-inspect:focus-visible,.vsp-technical-body summary:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:2px;border-radius:4px}
+.vsp-technical-icon{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.vsp-technical-title{font-weight:500;white-space:nowrap;flex:none}
+.vsp-technical-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vsp-technical-separator,.vsp-technical-chevron{color:var(--dsw-alias-label-tertiary);flex:none}
+.vsp-technical-chevron{margin-inline-start:auto;transition:transform .12s}
+.vsp-technical-chevron[data-open]{transform:rotate(90deg)}
+.vsp-technical-body{padding:4px 0 8px 23px;overflow-wrap:anywhere}
+.vsp-technical-body dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 12px;margin:0 0 8px}
+.vsp-technical-body dt,.vsp-technical-detail,.vsp-technical-limit{color:var(--dsw-alias-label-tertiary)}
+.vsp-technical-body dd{margin:0}
+.vsp-technical-body ul{list-style:none;padding:0;margin:0 0 8px}
+.vsp-technical-body li{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
+.vsp-technical-body li>span:first-child{min-width:0}
+.vsp-technical-detail{flex:none}
+.vsp-technical-limit{margin:4px 0}
+.vsp-technical-body summary{cursor:pointer;width:fit-content}
+.vsp-technical-body pre{max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;font:12px/1.6 var(--dsw-font-family-mono,monospace);color:var(--dsw-alias-label-secondary)}
+.vsp-technical-inspect{margin-top:6px;padding:2px 0;border:0;background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;font-size:12px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.vsp-technical-chevron{transition:none}}

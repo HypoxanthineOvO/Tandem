@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "roles": {
+    "executor-light": {
+      "primary": {
+        "provider": "openai-codex",
+        "model": "gpt-5.5",
+        "effort": "high"
+      }
+    },
+    "executor": {
+      "primary": {
+        "provider": "openai-codex",
+        "model": "gpt-6.1-sol",
+        "effort": "high"
+      }
+    },
+    "mentor": {
+      "primary": {
+        "provider": "openai-codex",
+        "model": "gpt-6-astra",
+        "effort": "high"
+      }
+    },
+    "reviewer": {
+      "primary": {
+        "provider": "openai-codex",
+        "model": "gpt-6-astra",
+        "effort": "high"
+      }
+    },
+    "consultant": {
+      "primary": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": null
+      }
+    },
+    "writer": {
+      "primary": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": null
+      }
+    },
+    "frontend": {
+      "primary": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "high"
+      }
+    },
+    "media": {
+      "primary": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "high"
+      }
+    },
+    "computer": {
+      "primary": {
+        "provider": "openai-codex",
+        "model": "gpt-6.1-sol",
+        "effort": "low"
+      }
+    }
+  },
+  "extraModels": []
+}

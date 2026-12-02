@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "jsx": "react-jsx",
+    "esModuleInterop": true,
+    "lib": [
+      "ES2023",
+      "DOM"
+    ],
+    "types": [
+      "node",
+      "react"
+    ],
+    "noEmit": true,
+    "paths": {
+      "@deepseek-ai/dsh-client-ui-tool/src/client/tool/toolviews/GenericToolCard.tsx": ["../../packages/client/ui-tool/lib/types/client/tool/toolviews/GenericToolCard.d.ts"]
+    },
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "test/**/*.ts"
+  ]
+}

@@ -1,0 +1,16 @@
+[
+  { "name": "descriptor false overrides policy true and readonly role", "readonlyTask": false, "policy": true, "role": "reviewer", "expected": false },
+  { "name": "descriptor true overrides policy false and writer role", "readonlyTask": true, "policy": false, "role": "writer", "expected": true },
+  { "name": "legacy ACP policy false overrides readonly role", "policy": false, "role": "consultant", "expected": false },
+  { "name": "legacy ACP policy true overrides writer role", "policy": true, "role": "writer", "expected": true },
+  { "name": "legacy writer role overrides provider receipt", "role": "writer", "expected": false },
+  { "name": "legacy consultant role retains readonly", "role": "consultant", "expected": true },
+  { "name": "unknown role falls back conservatively to receipt", "role": "retired-role", "expected": true },
+  { "name": "missing task facts conservatively retain receipt", "expected": true },
+  { "name": "legacy executor role overrides provider receipt", "role": "executor", "expected": false },
+  { "name": "malformed policy is not a task fact", "state": "not-json", "expected": true },
+  { "name": "policy non-boolean is not a task fact", "state": "{\"readonlyTask\":\"false\"}", "expected": true },
+  { "name": "new write receipt stays unmarked", "role": "writer", "marked": false, "expected": false },
+  { "name": "explicit true projects without a receipt marker", "readonlyTask": true, "role": "writer", "marked": false, "expected": true },
+  { "name": "missing facts and marker stay unmarked", "marked": false, "expected": false }
+]

@@ -43,6 +43,9 @@ interface TranslationPairTarget {
   zh: string
 }
 
+/** GitHub's default Tandem README is the Chinese side of this pair. */
+export const TANDEM_README_PAIR = { source: 'README.en.md', zh: 'README.md', meta: 'README.i18n.yaml' }
+
 interface ResolvedTranslationLink {
   pair: TranslationPairTarget
   targetPath: string
@@ -136,6 +139,10 @@ function resolveRepositoryTarget(
 }
 
 function translationPairTarget(targetPath: string, context: TranslationLinkContext): TranslationPairTarget | undefined {
+  if ((targetPath === TANDEM_README_PAIR.source || targetPath === TANDEM_README_PAIR.zh || targetPath === 'README.zh.md')
+    && repositoryFileExists(context, TANDEM_README_PAIR.source)) {
+    return TANDEM_README_PAIR
+  }
   const source = targetPath.endsWith('.zh.md')
     ? targetPath.replace(/\.zh\.md$/, '.md')
     : targetPath.endsWith('.md') ? targetPath : undefined
@@ -186,14 +193,19 @@ function resolveTranslationLink(
   if (targetPath === undefined) return undefined
   const pair = translationPairTarget(targetPath, context)
   if (pair === undefined) return undefined
-  const locale = context.sourcePath.endsWith('.zh.md') ? 'zh' : 'en'
+  const chinese = context.sourcePath.endsWith('.zh.md')
+    || (context.sourcePath === TANDEM_README_PAIR.zh && repositoryFileExists(context, TANDEM_README_PAIR.source))
+  const locale = chinese ? 'zh' : 'en'
   const expectedPath = locale === 'zh' ? pair.zh : pair.source
+  const expectedLink = pair === TANDEM_README_PAIR
+    ? relativeExpectedPath(context, expectedPath, authored.path)
+    : expectedLocalePath(authored.path, locale, context, expectedPath)
   return {
     pair,
-    targetPath,
+    targetPath: pair === TANDEM_README_PAIR && targetPath === 'README.zh.md' ? TANDEM_README_PAIR.zh : targetPath,
     suffix: authored.suffix,
     expectedPath,
-    expectedUrl: `${expectedLocalePath(authored.path, locale, context, expectedPath)}${authored.suffix}`,
+    expectedUrl: `${expectedLink}${authored.suffix}`,
     locale,
   }
 }

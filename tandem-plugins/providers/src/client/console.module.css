@@ -1,0 +1,148 @@
+.loading { padding: 48px; text-align: center; font: var(--dsw-font-xs-13); color: var(--dsw-alias-label-tertiary); }
+.page { position: relative; height: 100%; overflow: auto; background: var(--dsw-alias-bg-base); }
+.inner { max-width: 1120px; margin: 0 auto; padding: 28px 32px 0; }
+.pageHead { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 8px; }
+.pageTitle { margin: 0; font: 600 20px/28px var(--dsw-font-family); color: var(--dsw-alias-label-primary); }
+.pageSub { margin: 4px 0 0; font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-tertiary); }
+.anchors { display: flex; gap: 4px; }
+.anchors a {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 10px; border-radius: 7px;
+  font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-secondary); text-decoration: none;
+}
+.anchors a:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.anchors i {
+  font-style: normal; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 8px; background: var(--dsw-alias-state-warn-primary); color: var(--dsw-alias-bg-base);
+  font: var(--dsw-font-xxxs-strong-11); line-height: 16px; text-align: center;
+}
+
+.section { padding-top: 24px; scroll-margin-top: 12px; }
+.sectionHead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.sectionHead h2 { margin: 0; font-size: 14px; line-height: 22px; font-weight: 500; color: var(--dsw-alias-label-primary); }
+.sectionHead p { margin: 0; font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-tertiary); }
+
+/* ── 角色卡片 ─────────────────────────────── */
+.roleGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.roleCard, .quotaCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l2));
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-2));
+  transition: border-color var(--ds-transition-duration-fast) var(--ds-ease-in-out), box-shadow var(--ds-transition-duration-fast) var(--ds-ease-in-out);
+}
+.roleCard { cursor: pointer; outline: none; }
+.roleCard:hover { box-shadow: var(--dsw-shadow-lv2); border-color: var(--dsw-alias-border-l4); }
+.roleCard:focus-visible { box-shadow: 0 0 0 2px var(--dsw-alias-interactive-bg-hover-accent); }
+.cardChanged { border-color: var(--dsw-alias-state-warn-primary) !important; }
+.roleHead, .quotaHead { display: flex; align-items: center; gap: 6px; }
+.roleHead h3, .quotaHead h3 { margin: 0 auto 0 0; font: var(--dsw-font-xs-strong-13); color: var(--dsw-alias-label-primary); }
+.tag {
+  padding: 0 6px; border-radius: 4px;
+  background: var(--dsw-alias-interactive-bg-hover);
+  font: var(--dsw-font-xxxs-11); line-height: 18px; color: var(--dsw-alias-label-secondary);
+}
+.tagExternal { background: transparent; border: 1px solid var(--dsw-alias-state-business-primary); color: var(--dsw-alias-state-business-primary); line-height: 16px; }
+.changedDot { font: var(--dsw-font-xxxs-strong-11); color: var(--dsw-alias-state-warn-primary); }
+.roleWhen { margin: 0; min-height: 36px; font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-tertiary); }
+.primary, .chain { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.primaryLabel { flex: none; width: 28px; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }
+.primaryModel { font: var(--dsw-font-s-strong-14); color: var(--dsw-alias-label-primary); }
+.effort { margin-left: auto; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
+.chainList { display: flex; flex-wrap: wrap; gap: 2px; font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-secondary); }
+.arrow { margin: 0 4px; color: var(--dsw-alias-label-dimmed); }
+.chainStop { font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-tertiary); }
+.roleNote { margin: 0; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
+.roleFoot { display: flex; justify-content: flex-end; align-items: center; padding-top: 6px; border-top: 1px solid var(--dsw-alias-border-l1); }
+.roleProvider { font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
+.link { border: 0; background: transparent; padding: 0; font: var(--dsw-font-xxs-12); color: var(--dsw-alias-state-business-primary); cursor: pointer; }
+.link:hover { text-decoration: underline; }
+.manual {
+  margin: 0; padding: 12px 14px; border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l1);
+  white-space: pre-wrap; font: var(--dsw-font-xxs-12); font-family: var(--ds-font-family-code); color: var(--dsw-alias-label-primary);
+}
+
+/* ── 编辑对话框 ───────────────────────────── */
+.formRow { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.formRow:last-child { border-bottom: 0; }
+.formLabel { padding-top: 6px; font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-secondary); }
+.formControl { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.formHint { display: flex; align-items: center; gap: 6px; margin: 0; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }
+.formDisabled { opacity: 0.45; pointer-events: none; }
+.input {
+  width: 100%; box-sizing: border-box; height: 30px; padding: 0 8px;
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px;
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-xxs-12);
+}
+.input:focus { outline: 2px solid var(--dsw-alias-interactive-bg-hover-accent); outline-offset: 0; }
+.effortRow { display: flex; flex-wrap: wrap; gap: 6px; }
+.effortChip {
+  height: 28px; padding: 0 12px; border-radius: 7px;
+  border: 1px solid var(--dsw-alias-border-l2); background: transparent;
+  font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-secondary); cursor: pointer;
+}
+.effortChip:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.effortChipOn { border-color: var(--dsw-alias-label-primary); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-strong-12); }
+.fallbackList { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.fallbackItem {
+  display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 8px;
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1); cursor: grab;
+}
+.fallbackItem:active { cursor: grabbing; }
+.dragging { opacity: 0.4; }
+.dropTarget { border-color: var(--dsw-alias-state-business-primary); box-shadow: 0 -2px 0 var(--dsw-alias-state-business-primary); }
+.handle { color: var(--dsw-alias-label-dimmed); font-size: 13px; }
+.fbIndex { width: 16px; font: var(--dsw-font-xxxs-11); font-family: var(--ds-font-family-code); color: var(--dsw-alias-label-tertiary); }
+.fbName { flex: none; white-space: nowrap; font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-primary); }
+.fbProvider { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }
+.iconBtn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 24px; height: 24px; border: 0; border-radius: 5px; background: transparent;
+  color: var(--dsw-alias-label-tertiary); font-size: 13px; cursor: pointer;
+}
+.iconBtn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.iconBtn:disabled { opacity: 0.3; cursor: default; }
+
+/* ── 额度卡片 ─────────────────────────────── */
+.quotaGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.quotaSource { margin-top: -4px; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }
+.quotaAmount { display: flex; align-items: baseline; gap: 8px; }
+.quotaBig { font: 600 24px/30px var(--dsw-font-family); color: var(--dsw-alias-label-primary); font-variant-numeric: tabular-nums; }
+.quotaLow { color: var(--dsw-alias-state-warn-primary); }
+.quotaUnit { font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }
+.quotaUnknown { display: flex; flex-direction: column; gap: 2px; padding: 4px 0; font: var(--dsw-font-xs-strong-13); color: var(--dsw-alias-label-secondary); }
+.quotaUnknown span { font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }
+.bar { height: 5px; border-radius: 3px; background: var(--dsw-alias-border-l2); overflow: hidden; }
+.barFill { display: block; height: 100%; border-radius: 3px; background: var(--dsw-alias-label-secondary); }
+.barLow { background: var(--dsw-alias-state-warn-primary); }
+.quotaMeta { display: grid; grid-template-columns: 72px 1fr; gap: 4px 10px; margin: 4px 0 0; font: var(--dsw-font-xxs-12); }
+.quotaMeta dt { color: var(--dsw-alias-label-tertiary); }
+.quotaMeta dd { margin: 0; color: var(--dsw-alias-label-primary); }
+.quotaEditing { display: flex; flex-direction: column; gap: 10px; border-color: var(--dsw-alias-label-primary); }
+.qRow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qField { display: flex; flex-direction: column; gap: 4px; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }
+.qActions { display: flex; justify-content: flex-end; gap: 6px; }
+.roleChips { display: flex; flex-wrap: wrap; gap: 4px; }
+.roleChip {
+  height: 24px; padding: 0 8px; border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2); background: transparent;
+  font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); cursor: pointer;
+}
+.roleChipOn { border-color: transparent; background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-base); }
+
+
+.editor { width: min(600px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; padding: 24px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 12px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-3); box-shadow: var(--dsw-shadow-lv3); }
+.editor::backdrop { background: color-mix(in srgb, var(--dsw-alias-label-primary) 25%, transparent); }
+.editor h2 { margin: 0; font: var(--dsw-font-s-strong-14); }
+.editor header p { font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-tertiary); }
+.editor footer { margin-top: 20px; }
+@media(max-width: 600px) { .roleGrid, .quotaGrid { grid-template-columns: minmax(0, 1fr); } .formRow { grid-template-columns: 1fr; } }
+
+.quotaStale { opacity: 0.5; }

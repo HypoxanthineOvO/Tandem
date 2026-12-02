@@ -1,0 +1,47 @@
+/* Tasks graph: horizontal lanes, one column per delegation level. */
+.lanesScroll { overflow: auto; padding: 8px 10px 16px; }
+.lanes { position: relative; min-width: 100%; }
+.laneHead { position: absolute; top: 0; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+.laneEdges { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.laneEdges path { fill: none; stroke: var(--dsw-alias-border-l4); stroke-width: 1.2; }
+.laneEdges path[data-edge="active"] { stroke: var(--dsw-alias-state-business-primary); opacity: 0.7; }
+.laneEdges path[data-edge="error"] { stroke: var(--dsw-alias-state-error-primary); opacity: 0.6; }
+.laneEdges path[data-edge="ask"] { stroke: var(--dsw-alias-state-warn-primary); opacity: 0.7; }
+
+.laneNode {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  cursor: pointer;
+  outline: none;
+  transition: background var(--ds-transition-duration-fast) var(--ds-ease-in-out);
+}
+.laneNode:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.laneNode:focus-visible { box-shadow: inset 0 0 0 2px var(--dsw-alias-interactive-bg-hover-accent); }
+.laneSelected, .laneSelected:hover { background: var(--dsw-alias-interactive-bg-active); }
+.laneMain { border-color: var(--dsw-alias-state-business-primary); }
+.lane-running, .lane-waiting-children { border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, transparent); }
+.lane-error .laneTitle { color: var(--dsw-alias-state-error-primary); }
+.lane-done .laneTitle, .lane-cancelled .laneTitle { color: var(--dsw-alias-label-tertiary); }
+
+.laneLine1 { display: flex; align-items: center; gap: 6px; min-width: 0; height: 18px; }
+.laneGlyph { flex: none; display: flex; width: 12px; justify-content: center; }
+.laneTitle { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-primary); }
+.laneExt { flex: none; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }
+.laneToggle { flex: none; width: 14px; padding: 0; border: 0; background: transparent; color: var(--dsw-alias-label-tertiary); cursor: pointer; }
+.laneLine2 { display: flex; align-items: center; gap: 4px; min-width: 0; padding-left: 18px; overflow: hidden; white-space: nowrap; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
+.laneModel { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.laneSep, .laneState { flex: none; }
+
+.laneChip { flex-direction: row; align-items: center; gap: 6px; border-style: dashed; background: var(--dsw-alias-bg-layer-2); }
+.laneChip .laneTitle { font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
+.laneGroup { border-style: solid; }
+.chipCheck { flex: none; display: flex; }
+.chipChevron { flex: none; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }

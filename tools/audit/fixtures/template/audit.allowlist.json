@@ -1,0 +1,29 @@
+{
+  "$comment": "oss/_template 自身的审核白名单。这些条目豁免的是模板文件里合法存在的双大括号大写占位符。实例化模板时必须替换全部占位符并删除这些条目，否则未替换的占位符不会被发现。",
+  "allow": [
+    {
+      "path": "README.md",
+      "rule": "hygiene-placeholder",
+      "scope": "tree",
+      "reason": "模板文件本身携带待替换占位符；实例化后必须删除本条目",
+      "author": "oss-template",
+      "date": "2026-11-11"
+    },
+    {
+      "path": "NOTICE.md",
+      "rule": "hygiene-placeholder",
+      "scope": "tree",
+      "reason": "模板文件本身携带待替换占位符；实例化后必须删除本条目",
+      "author": "oss-template",
+      "date": "2026-11-11"
+    },
+    {
+      "path": "UPSTREAM.md",
+      "rule": "hygiene-placeholder",
+      "scope": "tree",
+      "reason": "模板文件本身携带待替换占位符；实例化后必须删除本条目（非 fork 仓库删除整个文件）",
+      "author": "oss-template",
+      "date": "2026-11-11"
+    }
+  ]
+}

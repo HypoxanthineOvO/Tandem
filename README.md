@@ -1,77 +1,48 @@
-# DeepSeek Harness
+![Tandem](docs/assets/tandem-hero.png)
 
-English | [中文](README.zh.md)
+# Tandem v0.2
 
-DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
+[English](README.en.md) | 中文
 
-It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
+Tandem 是基于 DeepSeek Harness `dsh-v0.2.3-alpha.3` 的 agent harness（智能体框架）。在 Web 界面中，你可以管理工作区和会话、为不同角色配置模型，以及浏览工作区文件。构建与安装均在同一份源码检出中完成。见 [上游与许可证](UPSTREAM.md)。
 
-Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
+<a id="run"></a>
+<a id="run-from-source"></a>
 
-## Developer preview
+## Linux 快速开始
 
-DeepSeek Harness is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
-
-Review the [safety notice](SAFETY.md) before running the project.
-
-## Run
-
-### Run from `npm`
-
-Install `Node.js`, then run:
+准备带开发头文件的 Node.js（24.22.3 或更新的 24.x，或者 26.13.1 及以上）、pnpm 11.28.5、C/C++ 编译工具链和 `flock`。在仓库根目录执行以下命令。开始前请阅读[安全说明](SAFETY.zh.md)。
 
 ```sh
-npx @deepseek-ai/dsh web
+./install.sh
+./start.sh
 ```
 
-The command starts the Web UI at `http://127.0.0.1:3080` by default and opens it in the default browser for a local launch. An SSH launch only prints the host URL because the SSH client or editor owns the local forwarded address. Pass `--no-open` to run the server without opening a browser. See [Web UI guide](docs/user/guide/index.md).
+启动后，用浏览器打开终端所示文件中的登录地址。服务默认在 `127.0.0.1:3080` 监听，可用 `TANDEM_PORT` 改端口。安装、启动和停止默认共用 `~/.local/share/tandem`，可通过 `TANDEM_HOME` 指定绝对路径。保留源码检出及构建产物供后续启动使用。
 
-### Run from source
-
-To run from a repository checkout:
+在 Web 界面的模型设置中配置 API key，或使用 [配置示例](config.example/README.zh.md) 接入环境变量、PassBridge 或模型网关。要停止 Web 服务，请执行以下命令。
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
-pnpm install
-pnpm run build
-pnpm dsh web
+./stop.sh
 ```
 
-`pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
+## 内置插件
 
-## Community and support
+| 插件 | 功能 |
+| --- | --- |
+| `tandem-providers` | 管理模型来源、账户池、用量和故障转移 |
+| `dsh-hypo-collaboration` | 在会话中管理子智能体任务和协作 |
+| `dsh-better-sidebar` | 在侧边栏浏览文件、编辑内容和打开工具 |
+| `dsh-secret-vault` | 连接外部凭据库并提供保密输入 |
+| `dsh-hypo-network-transport` | 为指定上游服务配置代理 |
+| `dsh-hypo-audio-preview` | 在工作区预览音频 |
+| `dsh-video-preview` | 在工作区预览视频 |
+| `dsh-workspace-file-links` | 从对话打开工作区文件链接 |
 
-- Submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
-- Add the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic to your plugin repository for discoverability.
-- Join <a href="https://discord.gg/4MrtZUhpxg">DeepSeek Harness Discord community</a>.
+## PassBridge
 
-## Contributing
+PassBridge 是可选的外部凭据管理器。Tandem 通过 Unix 套接字连接已运行的 PassBridge。启动时会检查标准套接字位置，可用 `PASSBRIDGE_SOCKET` 指定绝对路径。连接成功后，可在「设置 › 密钥」管理条目，并在对话中使用保密输入。见 [凭据库插件](tandem-plugins/secret-vault/README.md)。
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+## 从 v0.1.0 迁移
 
-## Development
-
-Start with the [development guide](docs/development.md) and [architecture documentation](docs/architecture.md).
-
-`pnpm run dev:web` builds, serves, and rebuilds client bundles on source edits in one terminal, and `make help` lists the matching Make targets for Web and Desktop; the guide's application commands section owns the full table.
-
-For agents, follow [AGENTS.md](AGENTS.md).
-
-## Citation
-
-```bibtex
-@misc{deepseek-harness2026,
-  title={DeepSeek Harness: Everything is a Plugin},
-  author={DeepSeek-AI},
-  year={2026},
-  publisher={GitHub},
-  howpublished={\url{https://github.com/deepseek-ai/deepseek-harness}},
-}
-```
-
-## License
-
-[MIT](LICENSE)
-
-Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+v0.2 更换了 Core、插件组合和 profile 布局，属于不兼容重写。保留旧目录，用新的 `TANDEM_HOME` 安装 v0.2，再按需要重新配置模型和插件。v0.1.0 的配置和 Session 数据应继续由原安装读取。

@@ -1,0 +1,6 @@
+- insert:
+    - id: secret-vault
+      name: dsh-secret-vault
+      config:
+        mode: daemon
+        protocol: auto

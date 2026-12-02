@@ -1,0 +1,11 @@
+- insert:
+    - id: hypo-network-transport
+      name: dsh-hypo-network-transport
+      config:
+        proxyUrl: ""
+        hosts:
+          - chatgpt.com
+          - api.openai.com
+          - auth.openai.com
+          - chat.openai.com
+        connectTimeoutMs: 30000

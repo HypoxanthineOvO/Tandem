@@ -1,0 +1,46 @@
+[
+  {
+    "id": "dsh-workspace-file-links@0.1.0",
+    "name": "dsh-workspace-file-links",
+    "version": "0.1.0",
+    "size": 5407,
+    "unpackedSize": 12109,
+    "shasum": "9d291b0e91a42971a94e57ccb6e31c01b5699e32",
+    "integrity": "sha512-puZimPyMJqZsaZ6m/aA3ceaNuS34I37/4VM9aqM1mH1OPFUCV9BJQcFS7wExoNLeYcANEse3osjttzkqVtwp7w==",
+    "filename": "dsh-workspace-file-links-0.1.0.tgz",
+    "files": [
+      {
+        "path": "README.md",
+        "size": 2265,
+        "mode": 420
+      },
+      {
+        "path": "cordis.patch.yml",
+        "size": 78,
+        "mode": 420
+      },
+      {
+        "path": "lib/client.js",
+        "size": 4547,
+        "mode": 420
+      },
+      {
+        "path": "lib/index.js",
+        "size": 100,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 1419,
+        "mode": 420
+      },
+      {
+        "path": "patches/ui-chat-path-mentions.patch",
+        "size": 3700,
+        "mode": 420
+      }
+    ],
+    "entryCount": 6,
+    "bundled": []
+  }
+]

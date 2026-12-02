@@ -1,0 +1,7 @@
+# Added by dsh-src baseline (2026-11-18): these five files are CRLF in the
+# deployed 0.2.10 tree; keep their bytes identical instead of LF-normalizing.
+src/client/changes/CommitModelSettings.tsx -text
+src/commit-message.ts -text
+tests/commit-message.spec.ts -text
+tests/commit-model-settings.spec.tsx -text
+tests/git-suggest.spec.tsx -text

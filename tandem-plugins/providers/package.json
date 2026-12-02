@@ -1,0 +1,108 @@
+{
+  "name": "tandem-providers",
+  "version": "0.2.40-hypo-collab.15-relay.8-agy.10-provider-p2.8",
+  "description": "Provider routing, account pools, subscription usage and external agents for Tandem",
+  "type": "module",
+  "license": "MIT",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "defaults",
+    "cordis.patch.yml",
+    "README.md",
+    "DEPLOY-NOTES.md",
+    "LICENSE",
+    "NOTICE",
+    "scripts/cpa-model-inputs.mjs",
+    "THIRD-PARTY-LICENSES"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-util-values": "0.2.3-alpha.3",
+    "smol-toml": "^1.9.0",
+    "undici": "^7.16.0",
+    "yaml": "^2.9.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1 || 4.2.0-alpha.2",
+    "@deepseek-ai/schemastery": "^3.18.1 || 3.20.0-alpha.2",
+    "@deepseek-ai/dsh-llm": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-authorization": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-attachment": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.3",
+    "@earendil-works/pi-ai": "1.3.0",
+    "@deepseek-ai/dsh-settings": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-config-editor": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-app-boot": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-session": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-subagent": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-agent": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-llm-retry": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-client-ui-conversation": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-client-ui-slots": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-client-ui-tool": "0.2.3-alpha.3"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-fs-local": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-session-query": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-working-directory": "0.2.3-alpha.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "~19.3.2",
+    "esbuild": "^0.27.0",
+    "react": "^19.3.1",
+    "tsx": "^4.20.0",
+    "typescript": "^6.0.0",
+    "@deepseek-ai/dsh-agent-default-model": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-tool-bash": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-tool-pwsh": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-client-test-runtime": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-session-format-v3-to-v4": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-token-meter": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-api-session-controller": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-client-ui-model-selection": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-client-locale": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-compaction-basic": "0.2.3-alpha.3"
+  },
+  "dsh": {
+    "engines": {
+      "dsh": "0.2.3-alpha.3"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-model-selection",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-chat"
+      ]
+    }
+  }
+}

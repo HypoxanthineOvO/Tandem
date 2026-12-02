@@ -1,0 +1,26 @@
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 构建产物
+dist/
+build/
+*.tgz
+*.tar.gz
+*.zip
+
+# 日志与快照
+*.log
+*.snap
+*.har
+*.pcap
+
+# 环境与凭据（任何真实配置不入库）
+.env
+.env.*
+*.local.json
+
+# 编辑器/系统
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,237 @@
+{
+  "$comment": "Hypo-DSH 开源审核默认规则。pattern 为 Python re 正则。requiredLiteral（可选）声明每个命中都包含的字面量。valueFilter（可选）对命名组 v（或整个命中）做形态过滤，排除标识符/类型注解等误报；contextExclude（可选，excludeWindow 控制回看窗口）匹配命中前的上下文，命中则跳过。带 __PATH__ 前缀的规则匹配文件相对路径。个人域名/账号别名/本人邮箱从本地敏感词清单读取（见 tools/audit/sensitive-terms.example.txt，默认整词匹配）。白名单在仓库各自的 audit.allowlist.json：必须精确到文件+规则 id，可加正整数行号（仅 tree/package scope），禁止通配和目录前缀。",
+  "rules": [
+    {
+      "id": "secret-assignment",
+      "category": "secret",
+      "severity": "high",
+      "description": "API key / token / secret / password 字段的字符串字面量赋值（JSON/YAML/代码，键名可带引号与前缀）",
+      "pattern": "(?i)\\b([a-z0-9_-]*(api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|passwd|password)[a-z0-9_-]*)\\b['\\\"]?\\s*[:=]\\s*['\\\"](?P<v>[A-Za-z0-9_/\\.+=-]{12,})['\\\"]",
+      "valueFilter": "secretish"
+    },
+    {
+      "id": "secret-assignment-unquoted",
+      "category": "secret",
+      "severity": "high",
+      "description": ".env / YAML 形式的无引号凭据赋值（值到行尾，排除标识符/常量引用）",
+      "pattern": "(?im)^[ \\t]*[a-z0-9_-]*(api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|passwd|password)[a-z0-9_-]*['\\\"]?[ \\t]*[:=][ \\t]*(?P<v>[A-Za-z0-9_/\\.+=-]{12,})[ \\t]*(?:#.*)?$",
+      "valueFilter": "secretish-unquoted"
+    },
+    {
+      "id": "secret-anthropic-key",
+      "category": "secret",
+      "severity": "high",
+      "description": "Anthropic 密钥",
+      "requiredLiteral": "sk-ant-",
+      "pattern": "\\bsk-ant-[A-Za-z0-9_-]{16,}"
+    },
+    {
+      "id": "secret-openai-key",
+      "category": "secret",
+      "severity": "high",
+      "description": "OpenAI 风格密钥（sk- 前缀，不含 sk-ant-）",
+      "requiredLiteral": "sk-",
+      "pattern": "\\bsk-(?!ant-)[A-Za-z0-9_-]{16,}"
+    },
+    {
+      "id": "secret-github-token",
+      "category": "secret",
+      "severity": "high",
+      "description": "GitHub token（经典 / 细粒度）",
+      "pattern": "\\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"
+    },
+    {
+      "id": "secret-npm-token",
+      "category": "secret",
+      "severity": "high",
+      "description": "npm token",
+      "requiredLiteral": "npm_",
+      "pattern": "\\bnpm_[A-Za-z0-9]{20,}"
+    },
+    {
+      "id": "secret-aws-key",
+      "category": "secret",
+      "severity": "high",
+      "description": "AWS Access Key",
+      "requiredLiteral": "AKIA",
+      "pattern": "AKIA[0-9A-Z]{16}"
+    },
+    {
+      "id": "secret-private-key",
+      "category": "secret",
+      "severity": "high",
+      "description": "私钥块",
+      "requiredLiteral": "-----BEGIN ",
+      "pattern": "-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    },
+    {
+      "id": "secret-jwt",
+      "category": "secret",
+      "severity": "high",
+      "description": "JWT（legacy API key 形态）",
+      "requiredLiteral": "eyJ",
+      "pattern": "\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\b"
+    },
+    {
+      "id": "secret-dotted-keypair",
+      "category": "secret",
+      "severity": "high",
+      "description": "点分隔两段长随机串（GLM 风格 id.secret；排除驼峰属性链）",
+      "requiredLiteral": ".",
+      "pattern": "\\b(?P<a>[A-Za-z0-9]{12,})\\.(?P<b>[A-Za-z0-9]{12,})\\b",
+      "valueFilter": "keypairish"
+    },
+    {
+      "id": "secret-cookie-value",
+      "category": "secret",
+      "severity": "high",
+      "description": "Cookie 头 / cookie 字段值",
+      "pattern": "(?i)\\bcookies?\\b['\\\"]?\\s*[:=]\\s*['\\\"]?[^;'\\\"\\n]{8,}"
+    },
+    {
+      "id": "secret-url-userinfo",
+      "category": "secret",
+      "severity": "high",
+      "description": "URL userinfo 中的凭据（含用户信息与密码）",
+      "requiredLiteral": "://",
+      "pattern": "[A-Za-z][A-Za-z0-9+.-]*://[^/\\s:'\\\"]+:[^/\\s'\\\"@]+@"
+    },
+    {
+      "id": "secret-url-query",
+      "category": "secret",
+      "severity": "high",
+      "description": "URL 查询参数中的凭据",
+      "requiredLiteral": "=",
+      "pattern": "(?i)[?&](api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|session)=([^&\\s'\\\"<>]{8,})"
+    },
+    {
+      "id": "secret-bearer",
+      "category": "secret",
+      "severity": "high",
+      "description": "Bearer 凭据",
+      "pattern": "(?i)bearer\\s+[A-Za-z0-9_\\-.=+/]{20,}"
+    },
+    {
+      "id": "pii-home-path",
+      "category": "pii",
+      "severity": "high",
+      "description": "本机用户主目录绝对路径（/home/<user>、/Users/<user>、/root；排除 me/user/example 等通用占位用户名）",
+      "requiredLiteral": "/",
+      "pattern": "(?P<prefix>/home/|/Users/)(?P<u>[A-Za-z0-9_.-]+)(?![A-Za-z0-9_.-])|/root(?=[/ \\t]|$)",
+      "valueFilter": "nonplaceholder-username"
+    },
+    {
+      "id": "pii-account-alias",
+      "category": "pii",
+      "severity": "high",
+      "description": "账号别名（CPA 卡片等）",
+      "requiredLiteral": "CPA",
+      "pattern": "\\bCPA[1-9][0-9]*\\b"
+    },
+    {
+      "id": "pii-private-ip",
+      "category": "pii",
+      "severity": "medium",
+      "description": "内网 IPv4（RFC1918）",
+      "requiredLiteral": ".",
+      "pattern": "\\b(10\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])|192\\.168\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])|172\\.(1[6-9]|2[0-9]|3[01])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))\\b"
+    },
+    {
+      "id": "pii-public-ip",
+      "category": "pii",
+      "severity": "medium",
+      "description": "公网 IPv4（排除内网/回环/链路本地/组播/广播与版本号上下文）",
+      "requiredLiteral": ".",
+      "pattern": "\\b(?!10\\.)(?!127\\.)(?!0\\.)(?!169\\.254\\.)(?!192\\.168\\.)(?!172\\.(1[6-9]|2\\d|3[01])\\.)(?!22[4-9]\\.)(?!23\\d\\.)(?!255\\.)((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\b",
+      "contextExclude": "(?i)(version|release|build|revision|rev|chrom|firefox|safari|edge|webkit|openssl|node|npm|webpack|babel|typescript|mysql|postgres|nginx|ubuntu|debian)\\D{0,16}$",
+      "excludeWindow": 48
+    },
+    {
+      "id": "pii-private-ipv6",
+      "category": "pii",
+      "severity": "medium",
+      "description": "内网 IPv6（ULA fd00::/8、链路本地 fe80::/10，忽略大小写）",
+      "requiredLiteral": ":",
+      "pattern": "(?i)\\b(fd[0-9a-f]{2}|fe[89ab][0-9a-f]):[0-9a-f:]{2,}"
+    },
+    {
+      "id": "pii-email",
+      "category": "pii",
+      "severity": "medium",
+      "description": "邮箱地址（上游作者的合法署名用精确白名单豁免，见 tools/audit/USAGE.md）",
+      "requiredLiteral": "@",
+      "pattern": "\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b"
+    },
+    {
+      "id": "size-node-modules",
+      "category": "size",
+      "severity": "high",
+      "description": "node_modules 入库",
+      "pattern": "__PATH__node_modules__"
+    },
+    {
+      "id": "size-artifact",
+      "category": "size",
+      "severity": "medium",
+      "description": "构建产物/压缩包入库（发布内容模式；最终包审核用 --package 模式）",
+      "pattern": "__PATH__.*\\.(tgz|tar\\.gz|zip)$"
+    },
+    {
+      "id": "size-dist",
+      "category": "size",
+      "severity": "medium",
+      "description": "构建输出目录入库（dist/build/out）",
+      "pattern": "__PATH__(dist|build|out)/__"
+    },
+    {
+      "id": "size-log",
+      "category": "size",
+      "severity": "medium",
+      "description": "日志文件入库",
+      "pattern": "__PATH__.*\\.log$"
+    },
+    {
+      "id": "size-snapshot",
+      "category": "size",
+      "severity": "low",
+      "description": "快照/转储文件入库（需确认是否应发布）",
+      "pattern": "__PATH__.*\\.(snap|har|pcap|dump)$"
+    },
+    {
+      "id": "hygiene-placeholder",
+      "category": "hygiene",
+      "severity": "high",
+      "description": "模板占位符未替换（{{UPPER_CASE}} 原样保留）",
+      "requiredLiteral": "{{",
+      "pattern": "\\{\\{[A-Z0-9_]{3,}\\}\\}"
+    }
+  ],
+  "maxFileKb": 1024,
+  "placeholderUsernames": [
+    "me",
+    "user",
+    "you",
+    "your",
+    "example",
+    "examples",
+    "project",
+    "sample",
+    "demo",
+    "test",
+    "tests",
+    "foo",
+    "bar",
+    "baz",
+    "username",
+    "name",
+    "someone",
+    "owner",
+    "yourname",
+    "alice",
+    "bob"
+  ],
+  "forkDeclare": {
+    "packageJsonField": "upstream",
+    "readmeRegex": "(?im)fork(?:ed)? (?:of|from)\\b|fork 自|^#{1,3}[ \\t].*(上游|upstream|fork)"
+  }
+}

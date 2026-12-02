@@ -1,0 +1,10 @@
+- insert:
+    - id: hypo-collaboration
+      name: dsh-hypo-collaboration
+      config:
+        maxManagers: 4
+        executorQuietMs: 900000
+        managerQuietMs: 1800000
+        streamSilentMs: 600000
+        retryContinuousMs: 1800000
+        tickMs: 60000

@@ -1,0 +1,84 @@
+# Replace the reserved domains and model IDs with your gateway's API endpoints
+# and exact model IDs. The references below name environment variables.
+- id: llm-pi-ai
+  config:
+    providers:
+      example-cpa:
+        displayName: Example CPA pool
+        api: anthropic-messages
+        baseURL: https://cpa.example.invalid
+        apiKeyEnv: CPA_API_KEY
+        models:
+          - id: claude-sonnet-4-6
+            contextWindow: 200000
+            maxTokens: 8192
+          - id: cpa-pool-east/claude-sonnet-4-6
+            contextWindow: 200000
+            maxTokens: 8192
+          - id: cpa-pool-west/claude-sonnet-4-6
+            contextWindow: 200000
+            maxTokens: 8192
+      example-newapi:
+        displayName: Example New API relay
+        api: openai-completions
+        baseURL: https://newapi.example.invalid/v1
+        apiKeyEnv: NEWAPI_API_KEY
+        models:
+          - id: relay-chat
+            contextWindow: 65536
+            maxTokens: 4096
+
+- id: tandem-providers
+  config:
+    cpaPoolProviders: [example-cpa]
+    # For capacity-driven account selection, set cpaCapacity.snapshotPath to
+    # a local snapshot with the same routeAccount identifiers.
+    accounts:
+      - id: cpa-pool-east
+        provider: example-cpa
+        routeAccount: cpa-pool-east
+      - id: cpa-pool-west
+        provider: example-cpa
+        routeAccount: cpa-pool-west
+      - id: relay-account
+        provider: example-newapi
+        credentialRef: NEWAPI_API_KEY
+        # Set managementCredentialRef plus relayUsage.managementUserId for
+        # account quota. With just the inference reference, use token quota.
+        billingMultiplier: 0.8
+        relayUsage:
+          format: newapi
+          baseUrl: https://newapi.example.invalid
+    fallbackPolicy:
+      # An exact account/model cooldown reported by CPA can switch cards.
+      # A generic 429 is a rate limit. Recovery observes the retry budget.
+      cpaFailover: unavailable
+      retry:
+        mode: bounded
+        maxRetries: 3
+        maxElapsedMs: 30000
+        fallbackOnTransient: true
+    expertRouting:
+      version: 2
+      roles:
+        executor:
+          provider: example-cpa
+          model: claude-sonnet-4-6
+          effort: null
+          onUnavailable: fallback
+          fallback:
+            provider: example-newapi
+            model: relay-chat
+            effort: null
+        reviewer:
+          provider: example-newapi
+          model: relay-chat
+          effort: null
+          fallback: null
+
+# The vault uses an independently running PassBridge daemon. The default
+# socket is auto-detected. Set PASSBRIDGE_SOCKET for a custom location.
+- id: secret-vault
+  config:
+    mode: daemon
+    protocol: passbridge

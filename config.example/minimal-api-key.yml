@@ -1,0 +1,19 @@
+# References match environment variable names. Export keys before starting Web
+# or inject the same names with the external PassBridge CLI.
+- id: llm-deepseek
+  config:
+    apiKeyEnv: DEEPSEEK_API_KEY
+
+- id: llm-pi-ai
+  config:
+    providers:
+      anthropic:
+        apiKeyEnv: ANTHROPIC_API_KEY
+      openai:
+        apiKeyEnv: OPENAI_API_KEY
+
+# Choose the provider and model you want as the starting selection.
+- id: agent-default-model
+  config:
+    provider: deepseek-official
+    model: deepseek-flash

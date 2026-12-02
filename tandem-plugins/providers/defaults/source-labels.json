@@ -1,0 +1,21 @@
+{
+  "openai-codex": "ChatGPT · Codex",
+  "openai": "OpenAI",
+  "cpa-codex": "CPA · Codex",
+  "agy-acp": "Antigravity · ACP",
+  "antigravity": "Google · Antigravity",
+  "anthropic": "Anthropic",
+  "cpa-claude": "CPA · Claude",
+  "claude-cpa": "CPA · Claude",
+  "cpa-claude-max": "CPA · Claude Max",
+  "cpa-max": "CPA · Claude Max",
+  "devin": "Cognition · Devin",
+  "kimi-coding": "Moonshot · Kimi Coding",
+  "zai-coding-cn": "智谱 · GLM Coding",
+  "deepseek": "DeepSeek · API",
+  "deepseek-official": "DeepSeek · API",
+  "minimax-cn": "MiniMax · API",
+  "xiaomi-token-plan-cn": "Xiaomi · MiMo",
+  "volcengine-token-plan": "火山方舟 · Token Plan",
+  "dashscope-token-plan": "百炼 · Token Plan"
+}

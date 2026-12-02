@@ -1,0 +1,14 @@
+{
+  "$comment": "白名单示例。每条必须：写 reason；写明具体 rule（禁止 * 和省略）；path 精确到文件（禁止通配符、目录前缀、..）。可选 line（行号）缩小到单行；scope 可为 tree（仅工作区）/ history（仅 git 历史）/ both（默认）。敏感词清单格式见 sensitive-terms.example.txt。",
+  "allow": [
+    {
+      "path": "src/fixture.spec.ts",
+      "rule": "secret-openai-key",
+      "scope": "tree",
+      "line": 12,
+      "reason": "单测中的虚构密钥夹具（sk- 前缀 + FAKEONLY），非真实凭据",
+      "author": "example",
+      "date": "2026-01-01"
+    }
+  ]
+}

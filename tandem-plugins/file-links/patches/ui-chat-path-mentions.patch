@@ -1,0 +1,66 @@
+diff --git a/packages/client/ui-chat/src/client/apply.ts b/packages/client/ui-chat/src/client/apply.ts
+index 8aa63aa1f7..7dd647ff3b 100644
+--- a/packages/client/ui-chat/src/client/apply.ts
++++ b/packages/client/ui-chat/src/client/apply.ts
+@@ -242,7 +242,13 @@ export function apply(ctx: Context): void {
+         const chat = chatSource(binding)
+         return {
+           ...nodeSources(binding),
+-          fileMentions: (owner: TurnTailOwnerProps) => ctx.get('chatFileMentions')?.forClosing(owner, sessionId),
++          fileMentions: (owner: TurnTailOwnerProps) => {
++            const primary = ctx.get('chatFileMentions')?.forClosing(owner, sessionId)
++            const fallback = ctx.get('chatPathMentions')?.forClosing(owner, sessionId)
++            if (primary === undefined) return fallback
++            if (fallback === undefined) return primary
++            return { resolve: value => primary.resolve(value) ?? fallback.resolve(value) }
++          },
+           // Files open in the right Sidebar, not in a desktop application: the
+           // content stays in the product, beside the conversation that produced
+           // it. A relative path, or an absolute one inside the session's
+diff --git a/packages/client/ui-chat/src/client/contract/slots.ts b/packages/client/ui-chat/src/client/contract/slots.ts
+index a85e28798d..63330c8651 100644
+--- a/packages/client/ui-chat/src/client/contract/slots.ts
++++ b/packages/client/ui-chat/src/client/contract/slots.ts
+@@ -143,6 +143,8 @@ declare module '@deepseek-ai/cordis' {
+   interface Context {
+     /** Optional prose file-mention provider. */
+     chatFileMentions: ChatFileMentions
++    /** Optional path-only fallback; produced-file mentions retain priority. */
++    chatPathMentions: ChatFileMentions
+   }
+ }
+ 
+diff --git a/packages/client/ui-chat/tests/apply-inject.client.spec.tsx b/packages/client/ui-chat/tests/apply-inject.client.spec.tsx
+index 2898fab578..7e4456c0e7 100644
+--- a/packages/client/ui-chat/tests/apply-inject.client.spec.tsx
++++ b/packages/client/ui-chat/tests/apply-inject.client.spec.tsx
+@@ -432,6 +432,29 @@ describe('Chat inject API', () => {
+     await b.runtime.dispose()
+   })
+ 
++  it('uses path mentions only after produced-file lookup misses, without swallowing failures', async () => {
++    const b = await bench()
++    const { injected } = b.chatViewApi(b.rootReference)
++    const owner = {} as never
++    const hit = { open: vi.fn(), label: 'produced', title: '/work/known.mp4' }
++    const fallbackHit = { open: vi.fn(), label: 'path', title: 'outputs/final.mp4' }
++    const primary = { resolve: vi.fn((value: string) => value === 'known.mp4' ? hit : undefined) }
++    const fallback = { resolve: vi.fn(() => fallbackHit) }
++    const forClosing = vi.fn(() => fallback)
++    b.runtime.ctx.provide('chatPathMentions', { forClosing })
++    expect(injected.fileMentions(owner)).toBe(fallback)
++    expect(forClosing).toHaveBeenCalledWith(owner, ROOT)
++    b.runtime.ctx.provide('chatFileMentions', { forClosing: () => primary })
++    const composed = injected.fileMentions(owner)!
++    expect(composed.resolve('known.mp4')).toBe(hit)
++    expect(fallback.resolve).not.toHaveBeenCalled()
++    expect(composed.resolve('outputs/final.mp4')).toBe(fallbackHit)
++    primary.resolve.mockImplementation(() => { throw new Error('permission denied') })
++    expect(() => composed.resolve('private.txt')).toThrow('permission denied')
++    expect(fallback.resolve).toHaveBeenCalledTimes(1)
++    await b.runtime.dispose()
++  })
++
+   it('owns image loading, scroll memory, and optional closing-file mentions', async () => {
+     const b = await bench()
+     const { injected } = b.chatViewApi(b.rootReference)

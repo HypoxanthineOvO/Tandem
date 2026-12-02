@@ -1,0 +1,32 @@
+{
+  "name": "dsh-hypo-network-transport",
+  "version": "0.2.1",
+  "private": true,
+  "type": "module",
+  "main": "index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.mjs",
+    "transport.mjs",
+    "network-resolver.mjs",
+    "settings.mjs",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh.md"
+  ],
+  "dependencies": {
+    "@deepseek-ai/schemastery": "^3.20.0-alpha.2",
+    "undici": "^8.12.4"
+  },
+  "dsh": {
+    "engines": {
+      "dsh": "0.2.3-alpha.3"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

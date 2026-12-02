@@ -1,0 +1,15 @@
+{
+  "role": "user",
+  "content": [
+    {
+      "type": "text",
+      "text": "额度提醒：Opus 工作卡 剩余 9.0%，低于设定阈值 10%。重置时间：2100-01-01T00:00:00.000Z。"
+    }
+  ],
+  "source": {
+    "kind": "plugin:vsp-quota",
+    "form": "notice",
+    "summary": "额度提醒：Opus 工作卡 剩余 9.0%，低于设定阈值 10%。重置时间：2100-01-01T00:00:00.000Z。",
+    "notices": [{ "id": "cpa4", "cycle": "weekly:4102444800000" }]
+  }
+}
