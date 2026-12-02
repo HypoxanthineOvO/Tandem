@@ -92,9 +92,13 @@ function SortHeader({ column, label, sort, onSort, t }: { column: ModelSortColum
   </div>;
 }
 
-/** The tab: filters, catalog operations, list or cards. */
-export function ModelsTab({ rpc, rows, sources, active, t, selectedId, onOpen, onCatalogApplied }: {
+/**
+ * The tab: filters, catalog operations, list or cards.
+ * @param props.catalogTarget - a navigation request to select one source's catalog; each new revision selects it again, and the user can clear it afterwards.
+ */
+export function ModelsTab({ rpc, rows, sources, active, t, catalogTarget, selectedId, onOpen, onCatalogApplied }: {
   rpc: StatusRpc; rows: readonly ModelRow[]; sources: readonly CatalogSourceOption[]; active: readonly HealthActive[]; t: StatusT;
+  catalogTarget?: { sourceId: string; revision: number } | undefined;
   selectedId?: string | undefined; onOpen: (row: ModelRow) => void; onCatalogApplied: () => void;
 }) {
   const [view, setView] = useState<'list' | 'cards'>(() => { try { return sessionStorage.getItem(VIEW_KEY) === 'cards' ? 'cards' : 'list'; } catch { return 'list'; } });
@@ -103,7 +107,12 @@ export function ModelsTab({ rpc, rows, sources, active, t, selectedId, onOpen, o
   const [vendor, setVendor] = useState<string | undefined>();
   const [kind, setKind] = useState<SourceKind | undefined>();
   const [kindOpen, setKindOpen] = useState(false);
-  const [catalogSource, setCatalogSource] = useState<string | undefined>();
+  const [catalogSource, setCatalogSource] = useState<string | undefined>(catalogTarget?.sourceId);
+  const [appliedTarget, setAppliedTarget] = useState(catalogTarget?.revision);
+  if (catalogTarget !== undefined && catalogTarget.revision !== appliedTarget) {
+    setAppliedTarget(catalogTarget.revision);
+    setCatalogSource(catalogTarget.sourceId);
+  }
   const locale = t('localeTag');
   const vendors = useMemo(() => [...new Map(rows.map(row => [row.vendorId, row])).values()].sort((a, b) => a.vendorName.localeCompare(b.vendorName, locale)), [rows, locale]);
   const activity = useMemo(() => activityByModel(active), [active]);

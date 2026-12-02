@@ -242,7 +242,7 @@ export function expertDelegation(config: ExpertRouting, input: unknown, legacyTi
 }
 export { roleRoutePolicy } from './fallback-policy.js';
 /** Model-visible guidance contains responsibilities, never configured model/source tables. */
-export function expertRoutingGuide(config: ExpertRouting, _policy: FallbackPolicy = {}, roleManualDir?: string, _delegateTool = false, _externalProviders: ReadonlySet<string> = new Set()): string {
+export function expertRoutingGuide(config: { roles: Record<string, unknown> }, _policy: FallbackPolicy = {}, roleManualDir?: string, _delegateTool = false, _externalProviders: ReadonlySet<string> = new Set()): string {
   return [START,
     '按任务难度选角色，不按任务重要性；不凑齐角色。明确步骤的机械工作用轻量执行者，跨文件实现用执行者，同一工程问题反复卡住再升级导师。',
     '派活写清范围、输入、权限与验收。按当前会话提供的动作选择角色；模型与来源按需查目录，省略时采用当前推荐。',

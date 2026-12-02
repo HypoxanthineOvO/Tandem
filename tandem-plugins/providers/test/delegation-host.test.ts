@@ -332,3 +332,30 @@ test('higherPatches async stat cache reuses unchanged home patch file and refres
   assert.ok(loadOptionalPatches('dsh', patchFile)?.length);
   assert.ok(((await controller.host.read()).source.blockedPaths ?? []).length > 0);
 });
+
+test('catalog cache clears immediately when credential records or references update', async () => {
+  for (const eventName of ['credentials/record-updated', 'credentials/reference-updated'] as const) {
+    const f = new HostFixture();
+    const services = f.services();
+    const listeners = new Map<string, Array<() => void>>();
+    const ctx = {
+      get: (name: string) => (services as Record<string, unknown>)[name],
+      effect: (setup: () => unknown) => setup(),
+      on: (name: string, listener: () => void) => {
+        const list = listeners.get(name) ?? [];
+        list.push(listener);
+        listeners.set(name, list);
+        return () => {
+          listeners.set(name, (listeners.get(name) ?? []).filter(fn => fn !== listener));
+        };
+      },
+    } as unknown as Context;
+    const controller = createDelegationController(ctx, { catalogCacheMs: 60_000, syncTeams: false, homePatches: () => [] });
+    await controller.get();
+    await controller.get();
+    assert.equal(f.catalogReads, 1);
+    for (const listener of listeners.get(eventName) ?? []) listener();
+    await controller.get();
+    assert.equal(f.catalogReads, 2, `expected ${eventName} to invalidate catalog cache`);
+  }
+});

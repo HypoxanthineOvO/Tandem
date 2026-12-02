@@ -6,7 +6,9 @@ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import Schema from '@deepseek-ai/schemastery'
 import { SettingsDescribeMirror } from '@deepseek-ai/dsh-client-ui-settings/src/client/settings-mirror.ts'
 import { settingsSchema } from './settings-schema.client.ts'
-import { adapterNsOf, deriveKeyRef, joinProviderDirectory, ModelsSettingsStore, providerUsable } from '../src/client/store.ts'
+import {
+  adapterNsOf, deriveKeyRef, joinProviderDirectory, ModelsSettingsStore, orderAddableProviders, providerUsable,
+} from '../src/client/store.ts'
 
 it.each([
   ['anthropic', 'ANTHROPIC_API_KEY'],
@@ -609,4 +611,19 @@ it('removes the account row after sign-out and restores it after sign-in', async
   overrides.accountAvailable = true
   await store.load()
   expect(store.store.getSnapshot().rows[0]?.entry.provider).toBe('deepseek-account')
+})
+
+it('lists the pinned catalog vendors first and every other route by name', () => {
+  const providers = [
+    'openrouter', 'moonshotai', 'groq', 'zai', 'kimi-coding', 'deepseek', 'minimax', 'opencode', 'google',
+    'deepseek-official', 'anthropic', 'opencode-go', 'zai-coding-cn', 'openai', 'minimax-cn', 'moonshotai-cn',
+  ]
+  const entries = providers.map(provider => ({ provider, displayName: provider === 'groq' ? 'Groq' : provider }))
+  const { popular, all } = orderAddableProviders(entries, entry => entry)
+  expect(popular.map(entry => entry.provider)).toEqual([
+    'openai', 'anthropic', 'google', 'opencode-go', 'deepseek-official', 'deepseek', 'zai-coding-cn', 'zai',
+    'minimax-cn', 'minimax', 'kimi-coding', 'moonshotai-cn', 'moonshotai',
+  ])
+  expect(all.map(entry => entry.provider)).toEqual(['groq', 'opencode', 'openrouter'])
+  expect(entries.map(entry => entry.provider)).toEqual(providers)
 })

@@ -617,4 +617,94 @@ describe('0.2.13 SWR cache, cold-start loading, and CPA gateway UX', () => {
     expect(await screen.findByText('CPA · Claude')).toBeTruthy();
     expect(screen.queryByText('已用 83%')).toBeNull();
   });
+
+  it('navigates More -> Settings and read-failure Go to Settings to #/settings/models and honors #models/source:<id>', async () => {
+    const navigate = vi.fn();
+    render(<StatusBoard rpc={rpcWith(method => method === 'vsp-providers.consoleV3Read' ? { ok: false, error: { code: 'unknownMethod' } } : undefined)} t={t} navigate={navigate} />);
+    fireEvent.click(await screen.findByRole('button', { name: statusZh.goSettings }));
+    expect(navigate).toHaveBeenLastCalledWith('#/settings/models');
+    cleanup();
+
+    navigate.mockClear();
+    sessionStorage.setItem('vsp-providers.status.tab.v1', 'quota');
+    window.location.hash = '#models/source:alpha';
+    const catalogCalls: string[] = [];
+    const rpc = rpcWith((method, payload) => {
+      if (method === 'settings.models.catalog.read') {
+        const sourceId = (payload as { sourceId: string }).sourceId;
+        catalogCalls.push(sourceId);
+        return { ok: true, value: { ok: true, revision: 'r1', sourceId, discoveryCapability: 'none', suppression: [], rows: [] } };
+      }
+      return undefined;
+    });
+    render(<StatusBoard rpc={rpc} t={t} navigate={navigate} />);
+    await waitFor(() => { expect(catalogCalls).toContain('alpha'); });
+
+    fireEvent.click(screen.getByRole('button', { name: '更多操作' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: statusZh.menuSettings }));
+    expect(navigate).toHaveBeenLastCalledWith('#/settings/models');
+
+    fireEvent.click(screen.getByRole('tab', { name: statusZh.tabQuota }));
+    window.location.hash = '#models/source:zeta';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => { expect(catalogCalls).toContain('zeta'); });
+  });
+
+  it('reloads console view on an already-mounted StatusBoard for #models/source:<id> hashchange and STATUS_REFRESH_EVENT', async () => {
+    const { STATUS_REFRESH_EVENT } = await import('../src/client/status-board/status-board.js');
+    let consoleReads = 0;
+    let includeMockRelay = false;
+    const rpc = rpcWith((method, payload) => {
+      if (method === 'vsp-providers.consoleV3Read') {
+        consoleReads++;
+        const base = consoleView();
+        if (includeMockRelay) {
+          base.sources.push(source('mock-relay', 'Mock Relay', 'custom' as never, []));
+          base.models.push({
+            id: 'local/mock-relay/mock-gpt-main',
+            name: 'mock-gpt-main',
+            vendor: 'mock-relay',
+            family: 'local/mock-relay',
+            implementations: { 'mock-relay': { provider: 'mock-relay', model: 'mock-gpt-main' } },
+            releaseDate: null,
+            currentSources: [],
+            sources: [{ id: 'mock-relay', available: true, enabled: true, inPolicy: true }],
+            efforts: [],
+          });
+        }
+        return { ok: true, value: { ok: true, value: base } };
+      }
+      if (method === 'settings.models.catalog.read') {
+        const sourceId = (payload as { sourceId: string }).sourceId;
+        return {
+          ok: true,
+          value: {
+            ok: true,
+            revision: 'r2',
+            sourceId,
+            discoveryCapability: 'readonly',
+            suppression: [],
+            rows: sourceId === 'mock-relay'
+              ? [{ providerId: 'mock-relay', wireModelId: 'mock-gpt-main', displayName: 'Mock GPT Main', origin: 'configured', suppressed: false, implementationId: '["mock-relay","mock-gpt-main"]', sourceId: 'mock-relay', enabled: true, releaseDate: null }]
+              : [],
+          },
+        };
+      }
+      return undefined;
+    });
+
+    render(<StatusBoard rpc={rpc} t={t} navigate={() => {}} />);
+    await waitFor(() => { expect(consoleReads).toBe(1); });
+
+    includeMockRelay = true;
+    window.location.hash = '#models/source:mock-relay';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => { expect(consoleReads).toBeGreaterThanOrEqual(2); });
+    expect(await screen.findByText('mock-gpt-main')).toBeTruthy();
+    expect((await screen.findAllByText(/Mock Relay/)).length).toBeGreaterThan(0);
+
+    const beforeEvent = consoleReads;
+    window.dispatchEvent(new Event(STATUS_REFRESH_EVENT));
+    await waitFor(() => { expect(consoleReads).toBeGreaterThan(beforeEvent); });
+  });
 });

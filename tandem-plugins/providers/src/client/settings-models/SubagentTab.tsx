@@ -1,14 +1,16 @@
 /**
- * Settings › Models › Subagents (spec 04-modules §4.2): the delegation pool
- * with descriptions (default library, user edits, inheritance, B-7
- * replacement) and, below it, role assignment (the former console Expert
- * routing). Every edit goes through the single VSP writer with readback
- * (H-9); see ModelsPage `writeSections`.
+ * Settings › Subagents body: role assignment first — every role and the
+ * Manager inherit the main conversation model unless the user picks a model,
+ * which switches the role to explicit tiers — then, folded, the delegation
+ * pool with descriptions (default library, user edits, inheritance, B-7
+ * replacement). Every edit goes through the single VSP writer with readback
+ * (H-9); see `SubagentsSection`. An inheriting role is written as its
+ * metadata plus `mode: 'inheritParent'`, without `defaultTier` or `tiers`.
  */
-import { useState } from 'react';
-import { Button, Input, Switch } from '@deepseek-ai/dsh-client-ui-primitives';
+import { useId, useRef, useState } from 'react';
+import { Button, ConfirmPopover, Input, Switch } from '@deepseek-ai/dsh-client-ui-primitives';
 import type {
-  ConsoleModelView, ConsoleRoleView, ConsoleV3View, ExpertRoutingV4, ModelRouting, ConsoleTierView, RoleTier, TierRoutes, TierRoute,
+  ConsoleModelView, ConsoleRoleView, ConsoleV3View, ExpertRoutingV4, ModelRouting, ConsoleTierView, RoleTier, TierRoutes, TierRoute, TieredRole,
 } from '../../console-v3-contract.js';
 import { ROLE_TIERS } from '../../console-v3-contract.js';
 import { modelDisplayName } from '../../model-display-name.js';
@@ -18,9 +20,31 @@ type T = (key: ModelsKey) => string;
 
 /** Section edit handed to the page's single writer. */
 export type SectionsEdit = (
-  next: (sections: { modelRouting: ModelRouting; expertRouting: ExpertRoutingV4 }) => { modelRouting?: ModelRouting; expertRouting?: ExpertRoutingV4 },
+  next: (sections: { modelRouting: ModelRouting; expertRouting: ExpertRoutingV4 }) => { modelRouting?: ModelRouting; expertRouting?: ExpertRoutingV4<TieredRole> },
   applied: (view: ConsoleV3View) => boolean,
 ) => Promise<void>;
+
+const INHERIT = '__inherit__';
+const CUSTOM = '__tiers__';
+
+/** The stored form of an inheriting role: its metadata and mode only. */
+function inheritingRole(role: TieredRole): TieredRole {
+  return { label: role.label, access: role.access, description: role.description, mode: 'inheritParent', onAllSourcesDown: role.onAllSourcesDown };
+}
+
+/**
+ * Drop the materialized tiers the read view attaches to inheriting roles.
+ * @param expert - expert routing as edited.
+ * @returns the routing in its stored form.
+ */
+export function storedExpertRouting(expert: ExpertRoutingV4<TieredRole>): ExpertRoutingV4<TieredRole> {
+  return { ...expert, roles: Object.fromEntries(Object.entries(expert.roles).map(([id, role]) => [id, role.mode === 'inheritParent' ? inheritingRole(role) : role])) };
+}
+
+/** Whether a role view and the Manager all inherit already. */
+function allInherit(view: ConsoleV3View): boolean {
+  return view.roles.every(role => role.mode === 'inheritParent') && view.config.expertRouting.positionDefaults.manager.mode === 'inheritParent';
+}
 
 function fmt(text: string, values: Record<string, string | number>): string {
   return text.replace(/\{(\w+)\}/gu, (match, key: string) => (Object.hasOwn(values, key) ? String(values[key]) : match));
@@ -57,38 +81,60 @@ function withReplacement(routing: ModelRouting, oldId: string, disabled: boolean
   return next;
 }
 
-function withRole(expert: ExpertRoutingV4, id: string, change: (role: ExpertRoutingV4['roles'][string]) => void): ExpertRoutingV4 {
+function withRole(expert: ExpertRoutingV4, id: string, change: (role: ExpertRoutingV4['roles'][string]) => void): ExpertRoutingV4<TieredRole> {
   const next = structuredClone(expert);
   const role = next.roles[id];
   if (role) change(role);
-  return next;
+  return storedExpertRouting(next);
+}
+
+function withRoleRoute(expert: ExpertRoutingV4, id: string, model: string | undefined): ExpertRoutingV4<TieredRole> {
+  const next: ExpertRoutingV4<TieredRole> = structuredClone(expert);
+  const role = next.roles[id];
+  if (role) {
+    const route = { model: model ?? '', effort: null };
+    next.roles[id] = model === undefined
+      ? { ...role, mode: 'inheritParent' }
+      : { ...role, mode: 'tiers', defaultTier: 'standard', tiers: { fast: { ...route }, standard: { ...route }, hard: { ...route } } };
+  }
+  return storedExpertRouting(next);
+}
+
+function withAllInherit(expert: ExpertRoutingV4): ExpertRoutingV4<TieredRole> {
+  const next: ExpertRoutingV4<TieredRole> = structuredClone(expert);
+  for (const [id, role] of Object.entries(next.roles)) next.roles[id] = { ...role, mode: 'inheritParent' };
+  return storedExpertRouting({ ...next, positionDefaults: { manager: { mode: 'inheritParent' } } });
 }
 
 /**
- * Render the Subagents tab.
+ * Render the Subagents body: roles, then the folded model pool.
  * @param props - current view, translator, and the single writer.
- * @returns the tab content.
+ * @returns the body content.
  */
 export function SubagentTab({ view, t, edit }: { view: ConsoleV3View; t: T; edit: SectionsEdit }) {
   const pool = new Set(view.config.modelRouting.subagentPool.models);
   const [query, setQuery] = useState('');
+  const [poolOpen, setPoolOpen] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const resetRef = useRef<HTMLButtonElement>(null);
+  const poolId = useId();
+  const inheriting = allInherit(view);
   const replaced = view.models.filter(model => model.replacementState === 'replaced' && model.replacedByModelId !== undefined);
   const visible = view.models
     .filter(model => model.available || pool.has(model.id))
     .filter(model => !query || `${model.name} ${model.vendor} ${model.id}`.toLowerCase().includes(query.toLowerCase()));
+  const resetAll = () => {
+    setConfirmReset(false);
+    void edit(s => ({ expertRouting: withAllInherit(s.expertRouting) }), allInherit);
+  };
   return (
     <div className="vspm-list">
-      {replaced.length > 0 && (
-        <p className="vspm-banner" role="status">{fmt(t('sub.replacedSummary'), { count: replaced.length })}</p>
-      )}
-      <Input type="search" aria-label={t('sub.search')} placeholder={t('sub.search')} value={query} onChange={event => setQuery(event.target.value)} />
-      <section className="vspm-group">
-        <h3 className="vspm-group-title">{t('sub.pool')}</h3>
-        <div className="vspm-card">
-          {visible.length === 0 && <p className="vspm-empty">{query ? fmt(t('sub.noMatch'), { query }) : t('sub.empty')}</p>}
-          {visible.map(model => <PoolRow key={model.id} model={model} view={view} inPool={pool.has(model.id)} t={t} edit={edit} />)}
-        </div>
-      </section>
+      <div className="vspm-toolbar">
+        <Button ref={resetRef} variant="outline" size="sm" disabled={inheriting} onClick={() => setConfirmReset(true)}>{t('sub.resetAllInherit')}</Button>
+      </div>
+      <ConfirmPopover open={confirmReset} anchorRef={resetRef}
+        labels={{ question: t('sub.resetAllQuestion'), impact: t('sub.resetAllImpact'), confirm: t('sub.resetAllInherit'), cancel: t('detail.cancel'), dragHandle: t('detail.dragHandle') }}
+        onCancel={() => setConfirmReset(false)} onConfirm={resetAll} />
       <section className="vspm-group">
         <h3 className="vspm-group-title">{t('sub.roles')}</h3>
         <div className="vspm-card">
@@ -96,6 +142,25 @@ export function SubagentTab({ view, t, edit }: { view: ConsoleV3View; t: T; edit
           {view.roles.map(role => <RoleRow key={role.id} role={role} view={view} t={t} edit={edit} />)}
           <ManagerRow view={view} t={t} edit={edit} />
         </div>
+        {view.pool.models.length === 0 && <p className="vspm-hint">{t('sub.poolEmptyHint')}</p>}
+      </section>
+      <section className="vspm-group">
+        <button type="button" className="vspm-disclosure" aria-expanded={poolOpen} aria-controls={poolId} onClick={() => setPoolOpen(open => !open)}>
+          <span className="vspm-disclosure-mark" aria-hidden="true">{poolOpen ? '▾' : '▸'}</span>
+          {t('sub.poolSection')}
+        </button>
+        {poolOpen && (
+          <div id={poolId} className="vspm-list">
+            {replaced.length > 0 && (
+              <p className="vspm-banner" role="status">{fmt(t('sub.replacedSummary'), { count: replaced.length })}</p>
+            )}
+            <Input type="search" aria-label={t('sub.search')} placeholder={t('sub.search')} value={query} onChange={event => setQuery(event.target.value)} />
+            <div className="vspm-card">
+              {visible.length === 0 && <p className="vspm-empty">{query ? fmt(t('sub.noMatch'), { query }) : t('sub.empty')}</p>}
+              {visible.map(model => <PoolRow key={model.id} model={model} view={view} inPool={pool.has(model.id)} t={t} edit={edit} />)}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
@@ -178,27 +243,50 @@ function RoleRow({ role, view, t, edit }: { role: ConsoleRoleView; view: Console
   const setRole = (change: (draft: ExpertRoutingV4['roles'][string]) => void, applied: (r: ConsoleRoleView | undefined) => boolean) => {
     void edit(s => ({ expertRouting: withRole(s.expertRouting, role.id, change) }), next => applied(next.roles.find(item => item.id === role.id)));
   };
+  const readonly = role.access === 'read';
+  const inherit = role.mode === 'inheritParent';
+  const candidates = view.models.filter(model => roleModelAvailable(model, view, readonly, false));
+  const choose = (value: string) => {
+    if (value === CUSTOM) return;
+    const model = value === INHERIT ? undefined : value;
+    if (model !== undefined && !candidates.some(candidate => candidate.id === model)) return;
+    void edit(s => ({ expertRouting: withRoleRoute(s.expertRouting, role.id, model) }), (next) => {
+      const found = next.roles.find(item => item.id === role.id);
+      return model === undefined ? found?.mode === 'inheritParent' : found?.mode !== 'inheritParent' && found?.tiers.standard.model === model;
+    });
+  };
   return (
     <div className="vspm-role">
-      <div className="vspm-role-head">
-        <span className="vspm-row-name">{role.label}</span>
-        <span className="vspm-tag">{role.access === 'read' ? t('sub.readonly') : t('sub.writable')}</span>
+      <div className="vspm-role-line">
+        <span className="vspm-role-head">
+          <span className="vspm-row-name">{role.label}</span>
+          <span className="vspm-tag">{readonly ? t('sub.readonly') : t('sub.writable')}</span>
+        </span>
+        <select className="vspm-select" aria-label={fmt(t('sub.routeOf'), { name: role.label })} value={inherit ? INHERIT : CUSTOM} onChange={event => choose(event.target.value)}>
+          <option value={INHERIT}>{t('sub.inheritMain')}</option>
+          {!inherit && <option value={CUSTOM}>{t('sub.customTiers')}</option>}
+          {candidates.map(model => <option key={model.id} value={model.id}>{modelDisplayName(model.id, model)}</option>)}
+        </select>
       </div>
-      <div className="vspm-role-controls">
-        <DefaultTier value={role.defaultTier} t={t} change={tier => setRole(r => { r.defaultTier = tier; }, r => r?.defaultTier === tier)} />
-        <label className="vspm-field">
-          <span className="vspm-label">{t('sub.onDown')}</span>
-          <select className="vspm-select" value={role.onAllSourcesDown.mode} onChange={event => {
-            const mode = event.target.value === 'fallback' ? 'fallback' : 'stop';
-            setRole(r => { r.onAllSourcesDown = mode === 'stop' ? { mode } : { mode, models: [], returnAfterMinutes: null }; }, r => r?.onAllSourcesDown.mode === mode);
-          }}>
-            <option value="stop">{t('sub.onDown.stop')}</option>
-            <option value="fallback">{t('sub.onDown.fallback')}</option>
-          </select>
-        </label>
-      </div>
-      <TierRows config={role} tiers={role.tierViews} view={view} t={t} edit={edit} readonly={role.access === 'read'}
-        change={(tier, route) => setRole(r => { r.tiers[tier] = route; }, r => r?.tiers[tier].model === route.model && r.tiers[tier].effort === route.effort)} />
+      {!inherit && (
+        <>
+          <div className="vspm-role-controls">
+            <DefaultTier value={role.defaultTier} t={t} change={tier => setRole(r => { r.defaultTier = tier; }, r => r?.defaultTier === tier)} />
+            <label className="vspm-field">
+              <span className="vspm-label">{t('sub.onDown')}</span>
+              <select className="vspm-select" value={role.onAllSourcesDown.mode} onChange={event => {
+                const mode = event.target.value === 'fallback' ? 'fallback' : 'stop';
+                setRole(r => { r.onAllSourcesDown = mode === 'stop' ? { mode } : { mode, models: [], returnAfterMinutes: null }; }, r => r?.onAllSourcesDown.mode === mode);
+              }}>
+                <option value="stop">{t('sub.onDown.stop')}</option>
+                <option value="fallback">{t('sub.onDown.fallback')}</option>
+              </select>
+            </label>
+          </div>
+          <TierRows config={role} tiers={role.tierViews} view={view} t={t} edit={edit} readonly={readonly}
+            change={(tier, route) => setRole(r => { r.tiers[tier] = route; }, r => r?.tiers[tier].model === route.model && r.tiers[tier].effort === route.effort)} />
+        </>
+      )}
     </div>
   );
 }
@@ -210,21 +298,20 @@ function ManagerRow({ view, t, edit }: { view: ConsoleV3View; t: T; edit: Sectio
   };
   const initialModels = view.models.filter(model => roleModelAvailable(model, view, false, true));
   return <div className="vspm-role">
-    <div className="vspm-role-head"><span className="vspm-row-name">{t('sub.manager')}</span></div>
-    <div className="vspm-role-controls">
-      <label className="vspm-field">
-        <span className="vspm-label">{t('sub.managerRoute')}</span>
-        <select className="vspm-select" value={manager.mode === 'tiers' ? 'tiers' : ''} onChange={event => {
+    <div className="vspm-role-line">
+      <span className="vspm-role-head"><span className="vspm-row-name">{t('sub.manager')}</span></span>
+        <select className="vspm-select" aria-label={fmt(t('sub.routeOf'), { name: t('sub.manager') })} value={manager.mode === 'tiers' ? 'tiers' : ''} onChange={event => {
           const model = event.target.value;
           if (!model) setManager(() => ({ mode: 'inheritParent' }), next => next.mode === 'inheritParent');
           else if (initialModels.some(candidate => candidate.id === model)) {
             setManager(() => ({ mode: 'tiers', defaultTier: 'standard', tiers: { fast: { model, effort: null }, standard: { model, effort: null }, hard: { model, effort: null } } }), next => next.mode === 'tiers' && next.tiers.standard.model === model);
           }
         }}>
-          <option value="">{t('sub.inheritParent')}</option>
+          <option value="">{t('sub.inheritMain')}</option>
           {manager.mode === 'tiers' ? <option value="tiers">{t('sub.managerTiers')}</option> : initialModels.map(m => <option key={m.id} value={m.id}>{modelDisplayName(m.id, m)}</option>)}
         </select>
-      </label>
+    </div>
+    <div className="vspm-role-controls">
       {manager.mode === 'tiers' && <DefaultTier value={manager.defaultTier} t={t} change={tier => setManager(next => next.mode === 'tiers' ? { ...next, defaultTier: tier } : next, next => next.mode === 'tiers' && next.defaultTier === tier)} />}
     </div>
     {manager.mode === 'tiers' && view.managerViews && <TierRows config={manager} tiers={view.managerViews} view={view} t={t} edit={edit} nativeOnly

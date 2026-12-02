@@ -2,7 +2,7 @@ import { compileStrategy, RoutingStrategyError } from './routing-strategy.js';
 import { setTimeout as timerWait } from 'node:timers/promises';
 import { planModelSources, resolveRoleTier, identifyModel, routeEnabled, sourcePolicy, sourceAllows, type RoutingResolution } from './model-routing.js';
 import type { SourceStep, SourceTrigger } from './console-v3-contract.js';
-import { cpaBaseModel, cpaModelAccount, isCpaClaudePool } from './cpa-account.js';
+import { cpaBaseModel, cpaModelAccount, isCpaClaudePool, type CpaAccount } from './cpa-account.js';
 import type { CpaSelectionOptions } from './cpa-scheduler.js';
 import { sameRouteModel } from './route-model-identity.js';
 /** Shared admission boundary: channel policy, retry-before-fallback and durable sticky routing. */
@@ -34,6 +34,8 @@ export interface ProviderPolicyOptions {
   identity?(agent: PolicyAgent): PolicyIdentity | undefined | Promise<PolicyIdentity | undefined>;
   sessionPolicy?(agent: PolicyAgent): SessionPolicy | Promise<SessionPolicy>;
   isCpaPool?(provider: string | undefined): boolean;
+  /** Account prefixes assigned to this provider. */
+  cpaRouteAccounts?(provider: string): readonly CpaAccount[];
   cpaModel?(model: string, sessionId: string, options?: CpaSelectionOptions): string | undefined | Promise<string | undefined>;
   onExecution?(receipt: DispatchReceipt): void;
   onRecovery?(state: RecoveryState, agent: PolicyAgent): unknown | Promise<unknown>;
@@ -322,11 +324,14 @@ export function createProviderPolicyController(runtime: PolicyRuntime, policy: P
     const models = groups.flatMap(group => group.models.map(model => ({ provider: group.id, model: model.id, name: model.name ?? model.id })));
     const migrated = normalizeRoute(migratedRoute(input, cfg.routeMigrations));
     const routeInput = key(input) === key(migrated) ? input : migrated;
-    const canonical = routing && (key(routeInput) === key(input) ? settings.modelId ?? identifyModel(routing.modelRouting, input)?.model : identifyModel(routing.modelRouting, routeInput)?.model);
-    const routes: PolicyTarget[] = routing && canonical ? planModelSources(routing, routeInput, { role: identity?.role, tier, model: canonical, explicitProvider: settings.explicitProvider ?? !identity, available: models, session: settings }).map(route => ({ provider: route.provider, model: route.model, canonicalModel: route.canonicalModel, sourceStep: route.step, ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}) })) : planProviderPolicy(target(input), groups, policy.domesticFallback?.({ ...input, messages: [] }, models), { config: cfg, session: settings, identity, isCpaPool });
+    const routeModel = routing && identifyModel(routing.modelRouting, routeInput)?.model;
+    const canonical = routeInput === input ? settings.modelId ?? routeModel : routeModel;
     const exactAvailable = (route: PolicyTarget) => (!routing || routeEnabled(routing.modelRouting, route))
       && models.some(model => key(model) === key(route));
     const explicit = settings.explicitProvider ?? !identity;
+    const inherited = selectedRole?.mode === 'inheritParent' && !settings.intentRoute
+      && routeModel !== undefined && routeModel === canonical && exactAvailable(target(routeInput));
+    const routes: PolicyTarget[] = routing && canonical ? planModelSources(routing, routeInput, { role: identity?.role, tier, model: canonical, explicitProvider: explicit || inherited, available: models, session: settings }).map(route => ({ provider: route.provider, model: route.model, canonicalModel: route.canonicalModel, sourceStep: route.step, ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}) })) : planProviderPolicy(target(input), groups, policy.domesticFallback?.({ ...input, messages: [] }, models), { config: cfg, session: settings, identity, isCpaPool });
     if (routing && explicit && !exactAvailable(target(routeInput))) {
       return { routes: [], config: cfg, settings, identity, stamp: JSON.stringify([cfg, settings, routing, catalogEpoch]) };
     }
@@ -386,10 +391,15 @@ export function createProviderPolicyController(runtime: PolicyRuntime, policy: P
       || ('code' in error && (error as { code?: unknown }).code === 'ABORT_ERR')
     );
   }
+  function cpaRouteAllowed(route: PolicyTarget): boolean {
+    const account = isCpaPool(route.provider) ? cpaModelAccount(route.model) : undefined;
+    return !account || (policy.cpaRouteAccounts?.(route.provider).includes(account) ?? true);
+  }
   async function selectCpa(route: PolicyTarget, sessionId: string, options?: CpaSelectionOptions, signal?: AbortSignal) {
     signal?.throwIfAborted();
     const effort = route.reasoningEffort;
     const base = cpaBaseModel(route.model);
+    const allowedAccounts = policy.cpaRouteAccounts?.(route.provider);
     let models: readonly { id: string; name: string }[];
     try {
       models = await runtime.listModels(route.provider);
@@ -402,7 +412,7 @@ export function createProviderPolicyController(runtime: PolicyRuntime, policy: P
     signal?.throwIfAborted();
     const supported = await Promise.all(models.map(async ({ id }) => {
       const account = cpaModelAccount(id);
-      if (!account || cpaBaseModel(id) !== base) return undefined;
+      if (!account || allowedAccounts && !allowedAccounts.includes(account) || cpaBaseModel(id) !== base) return undefined;
       if (effort === undefined) return account;
       try {
         const info = await runtime.resolveModelInfo(route.provider, id, signal);
@@ -531,7 +541,7 @@ export function createProviderPolicyController(runtime: PolicyRuntime, policy: P
         if (remaining !== undefined && remaining <= 0) throw new Error('Model recovery deadline expired before dispatch.');
         if (remaining !== undefined) event.manageRecovery?.(Date.now() + remaining);
         let actual = state.routes[state.index]!;
-        if (!evaluation && isCpaPool(actual.provider) && !Boolean(cpaModelAccount(actual.model)) && policy.cpaModel) {
+        if (!evaluation && isCpaPool(actual.provider) && policy.cpaModel && (!cpaModelAccount(actual.model) || !cpaRouteAllowed(actual))) {
           const model = await selectCpa(actual, event.agent.session.id, { failover: state.settings.cpaFailover ?? state.config.cpaFailover ?? 'unavailable' }, event.signal);
           if (!model) { state.previous = actual; state.failure = { code: 'CPA_UNAVAILABLE', message: 'No eligible CPA account for the configured fallback hop.' }; state.reasonCode = 'CPA_UNAVAILABLE'; state.index++; continue; }
           actual = state.routes[state.index] = { ...actual, model };
@@ -712,6 +722,11 @@ export function createProviderPolicyController(runtime: PolicyRuntime, policy: P
             if (routing && !routeEnabled(routing.modelRouting, request)) {
               outcome = 'error'; errorCode = 'PROVIDER_POLICY';
               yield { type: 'finish', reason: { kind: 'error', failure: { code: 'PROVIDER_POLICY', message: 'The selected route was disabled before dispatch.' } } };
+              return;
+            }
+            if (!cpaRouteAllowed(request)) {
+              outcome = 'error'; errorCode = 'PROVIDER_POLICY';
+              yield { type: 'finish', reason: { kind: 'error', failure: { code: 'PROVIDER_POLICY', message: 'The selected CPA account is outside the provider’s pool.' } } };
               return;
             }
             if (state) await policy.validateCandidate?.(state.agent, request, request.signal);

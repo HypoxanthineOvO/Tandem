@@ -75,3 +75,51 @@ for (const event of ['llm/adapters-updated', 'loader/volatile-update'] as const)
     assert.deepEqual(current(), [existing, added]);
   });
 }
+
+for (const event of ['credentials/record-updated', 'credentials/reference-updated'] as const) {
+  test(`refreshes the mounted Host subagent model pool on ${event}`, async t => {
+    const ctx = new Context();
+    t.after(() => ctx.fiber.dispose());
+    await ctx.plugin(LlmRuntime);
+    ctx.provide('credentials', { readRecord: async () => undefined } as never);
+    ctx.provide('authorization', { registerFlow: () => () => {} } as never);
+    ctx.provide('sessions', {} as never);
+    ctx.provide('sessionQuery', {} as never);
+
+    type Pool = { enabled: boolean; allowedModels: { provider: string; model: string }[] };
+    let resolvePool: ((pool: Pool) => Pool) | undefined;
+    const selection = {
+      registerResolver: (resolver: (pool: Pool) => Pool) => {
+        resolvePool = resolver;
+        return async () => { resolvePool = undefined; };
+      },
+      current: () => {
+        assert.ok(resolvePool);
+        return resolvePool({ enabled: true, allowedModels: [] });
+      },
+    };
+    ctx.provide('subagentModelSelection', selection as never);
+
+    const adapter = new CatalogAdapter();
+    ctx.llm.registerAdapter([provider], adapter);
+    const initial = structuredClone(DEFAULT_MODEL_ROUTING);
+    initial.subagentPool.models = [existing.model];
+    const routing = structuredClone(initial);
+    routing.models[added.model] = {
+      id: added.model, name: added.model, vendor: 'Z.ai', family: 'glm', implementations: { [provider]: added },
+    };
+    routing.subagentPool.models.push(added.model);
+    adapter.models = [existing.model];
+    await ctx.plugin({ name: VspProviders.name, inject: VspProviders.inject, apply: VspProviders.apply }, {
+      proxyUrl: '', usageCacheSeconds: 60, deviceLaunchFile: '', deviceBaseUrl: 'https://fixture.invalid/',
+      modelRouting: { get: () => routing },
+    });
+    await ctx.parallel('llm/adapters-updated');
+    const current = () => selection.current().allowedModels.filter(route => route.provider === provider);
+    assert.deepEqual(current(), [existing]);
+
+    adapter.models.push(added.model);
+    await ctx.parallel(event as any, 'cred-subject');
+    assert.deepEqual(current(), [existing, added]);
+  });
+}

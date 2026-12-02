@@ -589,3 +589,22 @@ it('hides the notice row in the collapsed rail and keeps the same node', () => {
   expect(screen.getByText('Account notice').parentElement).toBe(notice)
   expect(notice.hidden).toBe(false)
 })
+
+it('opens the requested section from #/settings/<id> on mount and repeated hash changes', () => {
+  window.location.hash = '#/settings/models'
+  try {
+    mount()
+    expect(screen.getByTestId('section-models')).toBeTruthy()
+    expect(window.location.hash).toBe('')
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    window.location.hash = '#/settings/models'
+    act(() => { window.dispatchEvent(new HashChangeEvent('hashchange')) })
+    expect(screen.getByTestId('section-models')).toBeTruthy()
+    expect(window.location.hash).toBe('')
+  } finally {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+  }
+})

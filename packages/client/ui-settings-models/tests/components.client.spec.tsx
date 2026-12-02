@@ -2322,6 +2322,42 @@ describe('ModelsSection', () => {
     expect(screen.queryAllByLabelText(en.keyInput)).toHaveLength(0)
   })
 
+  it('groups the catalog select into pinned vendors and the remaining built-in routes', async () => {
+    const scripted = scriptedFace()
+    const route = (provider: string, displayName = provider) => ({
+      provider, displayName, settingsNs: 'llm-pi-ai', settingsPath: ['providers', provider],
+    })
+    scripted.face.llm.listConfigurableProviders.mockResolvedValue(remoteOk([
+      { provider: 'deepseek-official', displayName: 'DeepSeek', settingsNs: 'llm-deepseek', settingsPath: [] },
+      route('openrouter', 'OpenRouter'), route('groq', 'Groq'), route('moonshotai', 'Moonshot AI'),
+      route('zai', 'Z.AI'), route('google', 'Google'), route('anthropic', 'Anthropic'), route('openai', 'OpenAI'),
+    ]))
+    await mountFace(scripted)
+    fireEvent.click(screen.getByRole('button', { name: en.add }))
+    const select = screen.getByRole<HTMLSelectElement>('combobox', { name: en.provider })
+    // openai is already configured by the fixture, so the first pinned vendor left is preselected.
+    expect(select.value).toBe('anthropic')
+    const groups = [...select.querySelectorAll('optgroup')]
+    expect(groups.map(group => group.label)).toEqual([en.catalogPopular, en.catalogAll])
+    const values = (group: Element) => [...group.querySelectorAll('option')].map(option => option.value)
+    expect(values(groups[0]!)).toEqual(['anthropic', 'google', 'zai', 'moonshotai'])
+    expect(values(groups[1]!)).toEqual(['groq', 'openrouter'])
+  })
+
+  it('renders the catalog select without groups when only one group has routes', async () => {
+    const scripted = scriptedFace()
+    scripted.face.llm.listConfigurableProviders.mockResolvedValue(remoteOk([
+      { provider: 'openrouter', displayName: 'OpenRouter', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'openrouter'] },
+      { provider: 'groq', displayName: 'Groq', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'groq'] },
+    ]))
+    await mountFace(scripted)
+    fireEvent.click(screen.getByRole('button', { name: en.add }))
+    const select = screen.getByRole<HTMLSelectElement>('combobox', { name: en.provider })
+    expect(select.querySelectorAll('optgroup')).toHaveLength(0)
+    expect([...select.options].map(option => option.value)).toEqual(['groq', 'openrouter'])
+    expect(select.value).toBe('groq')
+  })
+
   it('locks the mode switch while the catalog form has a write in flight', async () => {
     let settle: (() => void) | undefined
     const pending = new Promise<void>((resolve) => { settle = resolve })

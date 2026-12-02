@@ -44,10 +44,10 @@ function resetText(at: number | undefined, t: T): string | undefined {
 
 /**
  * Render the Quota tab.
- * @param props - RPC face, translator, and the Status link.
+ * @param props - RPC face, translator, and the optional Status link.
  * @returns the tab content.
  */
-export function QuotaTab({ rpc, t, openStatus }: { rpc: ModelsRpc; t: T; openStatus: () => void }) {
+export function QuotaTab({ rpc, t, openStatus }: { rpc: ModelsRpc; t: T; openStatus?: (() => void) | undefined }) {
   const quota = useQuotaStore(rpc as unknown as QuotaRpc);
   const cards = useMemo(
     () => quota.view?.cards.filter(card => !card.hidden && card.configured !== false),
@@ -56,9 +56,11 @@ export function QuotaTab({ rpc, t, openStatus }: { rpc: ModelsRpc; t: T; openSta
   const retry = () => { void quota.store.refresh(); };
   return (
     <div className="vspm-list">
-      <div className="vspm-tab-head">
-        <button type="button" className="vspm-link" onClick={openStatus}>{t('quota.openStatus')} ›</button>
-      </div>
+      {openStatus && (
+        <div className="vspm-tab-head">
+          <button type="button" className="vspm-link" onClick={openStatus}>{t('quota.openStatus')} ›</button>
+        </div>
+      )}
       <SkeletonGate loading={cards === undefined && quota.error === undefined} skeleton={<Skeleton shape="block" height={120} />} slowLabel="" busyLabel="">
         {quota.error && cards === undefined
           ? <ErrorState message={t('quota.loadError')} details={quota.error} actions={[{ label: t('error.retry'), onClick: retry }]} labels={{ details: t('details'), copy: t('copy'), copied: t('copied') }} />

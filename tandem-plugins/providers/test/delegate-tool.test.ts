@@ -10,7 +10,7 @@ import { DEFAULT_EXPERT_ROUTING, EXPERT_ROLES, expertRoutingGuide } from '../src
 import { delegationPreset, registerDelegationTools } from '../src/delegate-tool.js';
 import { ownEvents, resolvePolicyIdentity, sessionSettings } from '../src/policy-session.js';
 import { cleanEvalSelection, verifyCleanEvalRoute } from '../src/eval-clean-policy.js';
-import { addCatalogModels, materializeExpertRoutingV4, migrateModelRouting, projectExpertRouting, modelSources, type RoutingResolution } from '../src/model-routing.js';
+import { addCatalogModels, materializeExpertRoutingV4, migrateModelRouting, projectExpertRouting, modelSources, resolveModelRouting, type RoutingResolution } from '../src/model-routing.js';
 import { createProviderPolicyController, type PolicyRuntime } from '../src/provider-policy.js';
 import { LlmAdapter, LlmRuntime, ReasoningEffortId, ToolCallId, type StreamChunk } from '@deepseek-ai/dsh-llm';
 import { requestedAgentOptions, preflightChildLlmRoute } from '../../../packages/subagent/subagent-delegation/src/model-selection.ts';
@@ -21,7 +21,7 @@ import type { ExternalTaskRecord } from '../src/external-runtime.js';
 
 // Structural service mock: this plugin's installed core links precede subagent-delegation.
 // Dynamic request/hook fields intentionally mirror the external service rather than importing its new package.
-function fixture(flags: { delegateTool?: boolean; legacyDelegateExpert?: boolean; cleanEvaluation?: boolean } = { delegateTool: true, legacyDelegateExpert: false }, manualDir?: string, resolution?: RoutingResolution, native?: { llm: LlmRuntime; pool: { provider: string; model: string }[] }, external?: Promise<{ stopReason: string }>) {
+function fixture(flags: { delegateTool?: boolean; legacyDelegateExpert?: boolean; cleanEvaluation?: boolean } = { delegateTool: true, legacyDelegateExpert: false }, manualDir?: string, resolution?: RoutingResolution, native?: { llm: LlmRuntime; pool?: { provider: string; model: string }[] }, external?: Promise<{ stopReason: string }>) {
   const tools = new Map<string, ToolDefinition>();
   const disposers: (() => void)[] = [];
   const parent = { id: SessionId('main'), session: Session.create(SessionId('main')), options: { provider: 'created', model: 'stale', reasoningEffort: 'low' } };
@@ -44,8 +44,9 @@ function fixture(flags: { delegateTool?: boolean; legacyDelegateExpert?: boolean
       if (refusal) throw refusal;
       if (native) {
         const modelRequest = { provider: request.provider, model: request.model, reasoning_effort: request.reasoningEffort };
-        const childOptions = requestedAgentOptions({}, undefined, modelRequest, true);
-        await preflightChildLlmRoute(native.llm, {}, childOptions, signal);
+        const selection = { ...current, reasoningEffort: ReasoningEffortId(current.reasoningEffort) };
+        const childOptions = requestedAgentOptions(selection, undefined, modelRequest, true);
+        await preflightChildLlmRoute(native.llm, selection, childOptions, signal);
       }
       calls.push(request);
       return request;
@@ -70,7 +71,7 @@ function fixture(flags: { delegateTool?: boolean; legacyDelegateExpert?: boolean
     privateBrowserTaskPolicy: { validate(role: string, readonly: boolean, browser: { mode?: string; proxyProfile?: string }) {
       if (readonly && browser.mode === 'shared' || browser.proxyProfile === 'unknown') throw new Error(`Browser request denied for ${role}.`);
     } },
-    ...(native ? { subagentModelSelection: { current: () => ({ enabled: true, allowedModels: native.pool }) } } : {}),
+    ...(native?.pool ? { subagentModelSelection: { current: () => ({ enabled: true, allowedModels: native.pool }) } } : {}),
   };
   const routes = resolution ? Object.values(resolution.modelRouting.models).flatMap(model => Object.values(model.implementations).map(impl => ({ provider: impl.provider, model: impl.model }))) : [];
   const sessions = { get: () => parent.session, async flush() { order.push('flush'); return flushOk; } };
@@ -514,6 +515,60 @@ test('scope rejects absolute and parent globs; constraints are logged without ch
   assert.equal(f.calls[0]?.agentPreset, 'subagent-readonly');
   const identity = ownEvents(f.children[0]!).find(e => e.type === 'plugin:vsp/policy-identity');
   assert.deepEqual((identity?.data as { assignment: unknown }).assignment, result.assignment);
+});
+
+test('delegate inherits from the only configured provider without a pool and retains the role preset', async t => {
+  const resolution = resolveModelRouting(undefined, undefined, {}, () => assert.fail('legacy routing was read'));
+  const ctx = new Context(), llm = new LlmRuntime(ctx);
+  const selections: object[] = [];
+  t.mock.method(llm, 'resolveCallConfig', async (options: { provider: string; model: string; reasoningEffort?: string }) => { selections.push(options); });
+  const dispose = llm.registerAdapter(['selected'], new AdmissionAdapter(['current']));
+  const f = fixture(undefined, undefined, resolution, { llm });
+  t.after(async () => { f.dispose(); dispose(); await ctx.fiber.dispose(); });
+  assert.deepEqual(llm.listProviders().map(provider => provider.id), ['selected']);
+  for (const [role, preset] of [['executor', 'subagent'], ['executor-light', 'subagent'], ['reviewer', 'subagent-readonly'], ['reviewer-doc', 'subagent-readonly'], ['manager', 'manager']]) {
+    await f.call({ task: 'Read the selected model', role, tier: 'hard' });
+    const request = f.calls.at(-1)!;
+    assert.equal(request.agentPreset, preset);
+    assert.equal(request.provider, undefined);
+    assert.equal(request.model, undefined);
+    assert.equal(request.reasoningEffort, undefined);
+    assert.deepEqual(selections.at(-1), f.current);
+  }
+});
+
+test('an inheriting executor starts on the parent relay and retains same-model failover', async t => {
+  const model = 'gpt-6.1-sol';
+  const relay = { provider: 'work-relay', model };
+  const codex = { provider: 'openai-codex', model };
+  const resolution = resolveModelRouting(undefined, undefined, {}, () => assert.fail('legacy routing was read'));
+  addCatalogModels(resolution, [{ ...relay, name: model, efforts: [] }]);
+  const f = fixture(undefined, undefined, resolution);
+  Object.assign(f.current, relay);
+  const runtime: PolicyRuntime = {
+    listProviders: () => [codex, relay].map(({ provider }) => ({ id: provider, name: provider })),
+    listModels: async () => [{ id: model, name: model }],
+    resolveModelInfo: async () => ({}),
+    stream: async function* () {},
+  };
+  const controller = createProviderPolicyController(runtime, { modelRouting: () => resolution });
+  t.after(() => { controller.clear(); f.dispose(); });
+  f.beforeRequest(async child => {
+    const parent = { ...f.current, reasoningEffort: ReasoningEffortId(f.current.reasoningEffort) };
+    const options = requestedAgentOptions(parent, undefined, f.calls[0]!, true);
+    const inherited = { provider: options?.provider ?? parent.provider, model: options?.model ?? parent.model };
+    assert.deepEqual(inherited, relay);
+    const event = { agent: { session: child }, turn: 1, step: 1, signal: new AbortController().signal };
+    assert.deepEqual(await controller.request(event, async () => inherited), relay);
+    const failed: StreamChunk = { type: 'finish', reason: { kind: 'error', failure: { code: 'QUOTA_EXHAUSTED', message: 'Fixture quota exhausted' } } };
+    for await (const chunk of controller.stream({ ...relay, sessionId: child.id, messages: [] }, async function* () { yield failed; })) {
+      assert.deepEqual(chunk, failed);
+    }
+    assert.deepEqual(await controller.requestError({ ...event, provider: relay.provider }, async () => undefined), { kind: 'retry' });
+    assert.deepEqual(await controller.request(event, async () => inherited), codex);
+  });
+  await f.call({ task: 'Use the parent model', role: 'executor' });
+  assert.equal(f.calls[0]!.provider, undefined);
 });
 
 test('the next delegate in the same parent uses the hot tier; a start-time change does not start stale work', async () => {

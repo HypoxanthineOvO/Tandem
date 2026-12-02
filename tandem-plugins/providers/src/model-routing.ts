@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import bundled from '../defaults/model-routing.json' with { type: 'json' };
 import roleDefaults from '../defaults/roles.json' with { type: 'json' };
 import roleModels from '../defaults/role-models.json' with { type: 'json' };
-import type { ModelRouting, RoutingModel, SourcePolicy, SourceStep, SourceTrigger, ExpertRoutingV3, ExpertRoutingV4, ExpertRoutingConfig, MigrationNotice, RoleDefinition, RoleTier, TierRoutes, RoleRouteV3, ManagerDefaults, OnAllSourcesDown } from './console-v3-contract.js';
+import type { ModelRouting, RoutingModel, SourcePolicy, SourceStep, SourceTrigger, ExpertRoutingV3, ExpertRoutingV4, ExpertRoutingConfig, MigrationNotice, RoleDefinition, RoleTier, TieredRole, TierRoutes, RoleRouteV3, ManagerDefaults, OnAllSourcesDown } from './console-v3-contract.js';
 import { ROLE_TIERS } from './console-v3-contract.js';
 import { DEFAULT_EXPERT_ROUTING, type ExpertRouting, type DelegationModel } from './delegation.js';
 import { displayIdentity } from './client/model-catalog.js';
@@ -169,7 +169,14 @@ export function parseExpertRoutingV3(value: unknown, routing: ModelRouting): Exp
 }
 /** Build a v4 editing view without mutating or saving the input. */
 export function materializeExpertRoutingV4(config: ExpertRoutingConfig): ExpertRoutingV4 {
-  if (config.version === 4) return structuredClone(config);
+  if (config.version === 4) {
+    const view = structuredClone(config);
+    return { ...view, roles: Object.fromEntries(Object.entries(view.roles).map(([id, role]) => {
+      const missing = { model: '', effort: null };
+      return [id, { ...role, defaultTier: role.defaultTier ?? 'standard',
+        tiers: role.tiers ?? { fast: { ...missing }, standard: { ...missing }, hard: { ...missing } } }];
+    })) };
+  }
   return {
     version: 4,
     ...(config.removedRoles ? { removedRoles: [...config.removedRoles] } : {}),
@@ -181,13 +188,20 @@ export function materializeExpertRoutingV4(config: ExpertRoutingConfig): ExpertR
   };
 }
 
+function inheritedRoles(removed: readonly string[] = []): ExpertRoutingV4<TieredRole>['roles'] {
+  return Object.fromEntries(Object.entries(DEFAULT_ROLE_DEFINITIONS).filter(([role]) => !removed.includes(role))
+    .map(([role, metadata]) => [role, { ...metadata, mode: 'inheritParent', onAllSourcesDown: { mode: 'stop' } }]));
+}
+
 /** Validate all tiers before publishing an expert routing configuration. */
-export function parseExpertRoutingV4(value: unknown, routing: ModelRouting): ExpertRoutingV4 {
+export function parseExpertRoutingV4(value: unknown, routing: ModelRouting): ExpertRoutingV4<TieredRole> {
   const d = object(value), rawRoles = object(d.roles), position = object(d.positionDefaults), manager = object(position.manager);
   if (d.version !== 4 || d.roles !== rawRoles || Object.keys(position).some(key => key !== 'manager')) {
     throw new ModelRoutingError(['expertRouting.version or roles']);
   }
   const fail = (path: string): never => { throw new ModelRoutingError([path]); };
+  const removed = d.removedRoles;
+  if (removed !== undefined && (!Array.isArray(removed) || removed.some(role => typeof role !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(role)))) return fail('expertRouting.removedRoles');
   const tier = (v: unknown): v is RoleTier => ROLE_TIERS.some(tier => tier === v);
   const parseTiers = (row: Record<string, unknown>, path: string): TierRoutes => {
     if (!tier(row.defaultTier)) return fail(path + '.defaultTier');
@@ -203,12 +217,13 @@ export function parseExpertRoutingV4(value: unknown, routing: ModelRouting): Exp
     };
     return { defaultTier: row.defaultTier, tiers: { fast: read('fast'), standard: read('standard'), hard: read('hard') } };
   };
-  const parsedRoles: ExpertRoutingV4['roles'] = Object.fromEntries(Object.entries(rawRoles).map(([role, raw]) => {
+  const parsedRoles: ExpertRoutingV4<TieredRole>['roles'] = Object.fromEntries(Object.entries(rawRoles).map(([role, raw]) => {
     const row = object(raw), path = 'roles.' + role;
     if (role === 'manager' || !/^[a-z][a-z0-9-]{0,63}$/.test(role) || typeof row.label !== 'string' ||
       row.access !== 'read' && row.access !== 'write' || typeof row.description !== 'string' ||
-      Object.keys(row).some(key => !['label', 'access', 'description', 'defaultTier', 'tiers', 'onAllSourcesDown'].includes(key))) return fail(path);
+      Object.keys(row).some(key => !['label', 'access', 'description', 'mode', 'defaultTier', 'tiers', 'onAllSourcesDown'].includes(key))) return fail(path);
     if (roleAccess(role, row.access) !== row.access) return fail(readonlyRoleIssue(role));
+    if (row.mode !== undefined && row.mode !== 'inheritParent' && row.mode !== 'tiers') return fail(path + '.mode');
     const down = object(row.onAllSourcesDown);
     let onAllSourcesDown: OnAllSourcesDown = { mode: 'stop' };
     if (down.mode === 'fallback') {
@@ -221,16 +236,14 @@ export function parseExpertRoutingV4(value: unknown, routing: ModelRouting): Exp
       });
       onAllSourcesDown = { mode: 'fallback', models: [...new Set(models)], returnAfterMinutes: down.returnAfterMinutes ?? null };
     } else if (down.mode !== 'stop') return fail(path + '.onAllSourcesDown');
-    return [role, { label: row.label, access: row.access, description: row.description, ...parseTiers(row, path), onAllSourcesDown }];
+    const metadata = { label: row.label, access: row.access, description: row.description, onAllSourcesDown };
+    if (row.mode === 'inheritParent') return [role, { ...metadata, mode: 'inheritParent' }];
+    return [role, { ...metadata, ...(row.mode === 'tiers' ? { mode: 'tiers' } : {}), ...parseTiers(row, path) }];
   }));
-  // Reuse bundled-role supplementation and deletion validation without projecting configured tiers onto the old format.
-  const defaults = materializeExpertRoutingV4(parseExpertRoutingV3({ version: 3, removedRoles: d.removedRoles, roles: Object.fromEntries(
-    Object.entries(parsedRoles).map(([role, row]) => [role, { label: row.label, access: row.access, description: row.description, ...row.tiers[row.defaultTier], onAllSourcesDown: { mode: 'stop' } }]),
-  ) }, routing));
   const managerDefaults: ManagerDefaults = manager.mode === 'inheritParent' && Object.keys(manager).length === 1 ? { mode: 'inheritParent' }
     : manager.mode === 'tiers' && Object.keys(manager).length === 3 ? { mode: 'tiers', ...parseTiers(manager, 'positionDefaults.manager') }
       : fail('positionDefaults.manager');
-  return { version: 4, ...(defaults.removedRoles ? { removedRoles: defaults.removedRoles } : {}), roles: { ...defaults.roles, ...parsedRoles }, positionDefaults: { manager: managerDefaults } };
+  return { version: 4, ...(removed ? { removedRoles: [...removed] } : {}), roles: { ...inheritedRoles(removed), ...parsedRoles }, positionDefaults: { manager: managerDefaults } };
 }
 
 /** Parse the declared canonical expert-routing version without saving a migration. */
@@ -238,25 +251,29 @@ export function parseExpertRoutingConfig(value: unknown, routing: ModelRouting):
   return object(value).version === 4 ? parseExpertRoutingV4(value, routing) : parseExpertRoutingV3(value, routing);
 }
 
-export type ResolvedRoleTier = { tier: RoleTier; settingsRevision?: string } & (
-  { mode: 'inheritParent' } | ({ mode: 'route'; access: RoleDefinition['access'] } & RoleRouteV3)
+export type ResolvedRoleTier = { access: RoleDefinition['access']; tier: RoleTier; settingsRevision?: string } & (
+  { mode: 'inheritParent' } | ({ mode: 'route' } & RoleRouteV3)
 );
 /** Select a tier from the given Host snapshot. Existing assignments keep the tier they recorded. */
 export function resolveRoleTier(resolution: RoutingResolution, roleOrPosition: string, requestedTier?: RoleTier): ResolvedRoleTier | undefined {
   const config = resolution.expertRouting, settingsRevision = resolution.settingsRevision;
   if (roleOrPosition === 'manager') {
     const manager = config.version === 4 ? config.positionDefaults.manager : undefined;
-    if (manager?.mode !== 'tiers') return { mode: 'inheritParent', tier: requestedTier ?? 'standard', settingsRevision };
+    if (manager?.mode !== 'tiers') return { mode: 'inheritParent', access: 'write', tier: requestedTier ?? 'standard', settingsRevision };
     const tier = requestedTier ?? manager.defaultTier;
     return { mode: 'route', tier, settingsRevision, access: 'write', ...manager.tiers[tier], onAllSourcesDown: { mode: 'stop' } };
   }
-  const role = config.roles[roleOrPosition];
-  if (!role || !Object.hasOwn(config.roles, roleOrPosition)) return undefined;
-  const access = roleAccess(roleOrPosition, role.access);
-  if ('tiers' in role) {
+  if (!Object.hasOwn(config.roles, roleOrPosition)) return undefined;
+  if (config.version === 4) {
+    const role = config.roles[roleOrPosition]!;
+    const access = roleAccess(roleOrPosition, role.access);
+    if (role.mode === 'inheritParent') return { mode: 'inheritParent', access, tier: requestedTier ?? 'standard', settingsRevision };
+    if (!role.tiers || !role.defaultTier) throw new ModelRoutingError(['roles.' + roleOrPosition + '.tiers']);
     const tier = requestedTier ?? role.defaultTier;
     return { mode: 'route', tier, settingsRevision, ...role.tiers[tier], access, onAllSourcesDown: role.onAllSourcesDown };
   }
+  const role = config.roles[roleOrPosition]!;
+  const access = roleAccess(roleOrPosition, role.access);
   return { mode: 'route', tier: requestedTier ?? 'standard', settingsRevision, access, model: role.model, effort: role.effort, onAllSourcesDown: role.onAllSourcesDown };
 }
 
@@ -479,7 +496,7 @@ export function storeModelRouting(routing: ModelRouting, _catalog: readonly Dele
   };
   const stored: StoredModelRouting = { version: 1, inheritDefaults: true, ...(routing.catalog ? { catalog: structuredClone(routing.catalog) } : {}), ...(routing.sourceCatalogs ? { sourceCatalogs: structuredClone(routing.sourceCatalogs) } : {}), models: {}, sources: {}, families: {}, overrides: structuredClone(routing.overrides), subagentPool: structuredClone(routing.subagentPool), display: structuredClone(routing.display) };
   for (const [id, model] of Object.entries(routing.models)) if (!baseline.models[id] || !isDeepStrictEqual(clean(model), clean(baseline.models[id]!))) stored.models[id] = clean(model);
-  for (const field of ['sources', 'families'] as const) for (const [id, entry] of Object.entries(routing[field])) if (!isDeepStrictEqual(entry, baseline[field][id])) Object.assign(stored[field], { [id]: structuredClone(entry) });
+  for (const field of ['sources', 'families'] as const) for (const [id, entry] of Object.entries(routing[field])) if (!isDeepStrictEqual(entry, baseline[field][id]) || field === 'sources' && Object.hasOwn(routing.sourceCatalogs ?? {}, id)) Object.assign(stored[field], { [id]: structuredClone(entry) });
   for (const field of ['models', 'sources', 'families'] as const) {
     const removed = [...new Set([...(routing.removed?.[field] ?? []), ...Object.keys(DEFAULT_MODEL_ROUTING[field]).filter(id => !Object.hasOwn(routing[field], id))])].filter(id => !Object.hasOwn(routing[field], id));
     if (removed.length) (stored.removed ??= {})[field] = removed;
@@ -500,8 +517,13 @@ export function projectExpertRouting(resolution: RoutingResolution, available?: 
   return { version: 2, roles, extraModels: expandModelPool(resolution.modelRouting, available) };
 }
 export function resolveModelRouting(raw: unknown, configured: unknown, policy: FallbackPolicy, legacy: () => ExpertRouting, pool: readonly ExactRoute[] = [], externalProviders: readonly string[] = []): RoutingResolution {
+  if (raw == null) return {
+    modelRouting: parseModelRouting(configured ?? DEFAULT_MODEL_ROUTING),
+    expertRouting: { version: 4, roles: inheritedRoles(), positionDefaults: { manager: { mode: 'inheritParent' } } },
+    migration: [],
+  };
   if (object(raw).version !== 3 && object(raw).version !== 4) return migrateModelRouting(legacy(), policy, configured, pool, externalProviders);
-  const modelRouting = parseModelRouting(configured);
+  const modelRouting = parseModelRouting(object(raw).version === 4 ? configured ?? DEFAULT_MODEL_ROUTING : configured);
   return { modelRouting, expertRouting: parseExpertRoutingConfig(raw, modelRouting), migration: [] };
 }
 /** Catalog augmentation isolates unknown exact routes; it never silently aliases provider spellings. */

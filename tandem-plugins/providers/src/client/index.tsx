@@ -15,11 +15,9 @@ import { StatusBoard } from './status-board/status-board.js';
 import { createStatusT, statusEn, statusZh } from './status-board/locales.js';
 import statusBoardCss from './status-board/status-board.css';
 import { readViewCache, writeViewCache } from './view-cache.js';
-import { ModelsPage } from './settings-models/ModelsPage.js';
-import { CatalogOperations } from './status-board/catalog-ops.js';
-import type { SettingsRemote } from './settings-models/rpc.js';
 import { modelsZh, modelsEn, type ModelsKey } from './settings-models/locales.js';
 import modelsCss from './settings-models/models-page.css';
+import { installSettingsModels } from './settings-models/install.js';
 import type { RelayGroup } from '../relay-directory.js';
 import { modelDisplayName, providerDisplayName } from '../model-display-name.js';
 declare const __VSP_NATIVE_TOOL_CSS__: string;
@@ -220,7 +218,7 @@ interface ClientContext extends ModelPickerContext {
   locale: { register(namespace: string, values: unknown): () => void; bind(namespace: string): Translate };
   slots: { inject(name: string, factory: () => unknown): void; register(config: unknown, component: React.ComponentType<any>): unknown };
 }
-export const inject = ['slots', 'connection', 'locale', 'layout', 'remote', 'remote.session', 'remote.settings', 'sessions'];
+export const inject = ['slots', 'connection', 'locale', 'layout', 'remote', 'remote.llm', 'remote.session', 'remote.settings', 'sessions'];
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register('vsp.providers', { zh, en }), 'VSP: account translations');
   ctx.effect(() => { const style = document.createElement('style'); style.dataset.plugin = 'vsp-providers'; style.textContent = styles; document.head.append(style); return () => style.remove(); }, 'VSP: account styles');
@@ -229,25 +227,12 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => { const style = document.createElement('style'); style.dataset.plugin = 'vsp-providers-status'; style.textContent = statusBoardCss; document.head.append(style); return () => style.remove(); }, 'VSP: status board styles');
   const connection = ctx.get('connection') as { rpc: Rpc };
   ctx.on('connection/reset', () => getQuotaStore(connection.rpc).reconnect());
-  const remote = ctx.get('remote') as { settings: SettingsRemote };
-  // Settings › Models (spec 04-modules §4.2) replaces the old accounts page; login and key actions live in the source detail.
+  // Settings › Models and Settings › Subagents copy and styles (spec 04-modules §4.2).
   ctx.effect(() => ctx.locale.register('vsp.settings-models', { zh: modelsZh, en: modelsEn }), 'VSP: settings models translations');
   ctx.effect(() => { const style = document.createElement('style'); style.dataset.plugin = 'vsp-providers-settings-models'; style.textContent = modelsCss; document.head.append(style); return () => style.remove(); }, 'VSP: settings models styles');
   const modelsT = (key: ModelsKey) => ctx.locale.bind('vsp.settings-models')(key as TextKey);
-  // `remote.settings` resolves only once the Settings remote is served; read it per call, never during apply.
-  const settingsRemote: SettingsRemote = {
-    describe: () => remote.settings.describe(),
-    mutate: (ns, ops, expectedRevision) => remote.settings.mutate(ns, ops, expectedRevision),
-  };
-  // Fallback link when the catalog component is unavailable: the Status page's models view.
-  const openCatalog = (sourceId: string) => { (ctx.get('layout') as { selectPanel(id: string): void }).selectPanel('vsp-console'); window.location.hash = `models/source:${encodeURIComponent(sourceId)}`; };
-  const openStatus = () => { (ctx.get('layout') as { selectPanel(id: string): void }).selectPanel('vsp-console'); };
-  // Catalog editing is the Status page's component (VSP-031), embedded for the source being edited.
-  const renderCatalog = (source: { id: string; name: string }, onApplied: () => void) => (
-    <CatalogOperations rpc={connection.rpc} t={createStatusT(ctx.locale.bind('vsp.status') as (key: string) => string)} sources={[source]} sourceId={source.id} onApplied={onApplied} />
-  );
-  const ModelsSection = () => <ModelsPage rpc={connection.rpc} settings={settingsRemote} t={modelsT} openCatalog={openCatalog} openStatus={openStatus} renderCatalog={renderCatalog} />;
-  ctx.slots.inject('settings.section', () => ctx.slots.register({ name: 'settings.section', id: 'vsp-models', order: 10, label: () => modelsT('nav') }, ModelsSection));
+  // Settings › Models is the ui-settings-models page, extended through its slots; Settings › Subagents is a section of its own.
+  installSettingsModels(ctx, { rpc: connection.rpc, t: modelsT });
   // The read-only status board replaces the v3 console in the same main slot; configuration lives in Settings.
   const statusLookup = ctx.locale.bind('vsp.status') as (key: string) => string;
   const statusT = createStatusT(statusLookup);

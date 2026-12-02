@@ -62,7 +62,8 @@ export function delegationPreset(role: ExpertRole | 'manager', configured?: Role
 }
 /** Keep legacy deployment defaults while allowing the candidate's single dispatch entry. */
 export function registerDelegationTools(ctx: Context, options: DelegateToolOptions): void {
-  if (!options.delegateTool && options.legacyDelegateExpert !== false) registerExpertDelegationTool(ctx, options.routing, () => 'subagent', options.access, options.manualDir);
+  if (!options.delegateTool && options.legacyDelegateExpert !== false) registerExpertDelegationTool(ctx, options.routing, () => 'subagent', options.access, options.manualDir,
+    options.modelRouting ? role => resolveRoleTier(options.modelRouting!(), role) : undefined);
   if (options.delegateTool) registerDelegateTool(ctx, options);
   // Restored evaluation sessions remain fail-closed even if dispatch is disabled.
   registerEvaluationIsolation(ctx);
@@ -252,7 +253,7 @@ export function registerDelegateTool(ctx: Context, options: DelegateToolOptions)
         const name = args.name ?? [...args.task.split(/\r?\n/u)[0]!.trim()].slice(0, 24).join('');
         const recommendation = legacyRouting && role !== 'manager' ? expertDelegation(legacyRouting, role).route : undefined;
         const roleRoute = configured?.mode === 'route' ? configured : undefined;
-        const effectiveAccess = roleAccess(role, roleRoute?.access);
+        const effectiveAccess = roleAccess(role, configured?.access);
         const routingRevision = (value: RoutingResolution) => value.settingsRevision ?? createHash('sha256').update(JSON.stringify([value.expertRouting, value.modelRouting])).digest('hex');
         const settingsRevision = resolution ? routingRevision(resolution) : createHash('sha256').update(JSON.stringify(legacyRouting)).digest('hex');
         const assertCurrentRouting = () => {

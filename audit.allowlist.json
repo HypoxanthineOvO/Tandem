@@ -8859,28 +8859,14 @@
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 2603
+      "line": 2639
     },
     {
       "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 2631
-    },
-    {
-      "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
-      "rule": "secret-assignment",
-      "scope": "tree",
-      "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 2673
-    },
-    {
-      "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
-      "rule": "secret-assignment",
-      "scope": "tree",
-      "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 2690
+      "line": 2667
     },
     {
       "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
@@ -8894,70 +8880,84 @@
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 2781
+      "line": 2726
     },
     {
       "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 2815
+      "line": 2745
     },
     {
       "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 2829
+      "line": 2817
     },
     {
       "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 2871
+      "line": 2851
     },
     {
       "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 2883
+      "line": 2865
     },
     {
       "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 2898
+      "line": 2907
     },
     {
       "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 2923
+      "line": 2919
     },
     {
       "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 2978
+      "line": 2934
     },
     {
       "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 2979
+      "line": 2959
     },
     {
       "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 3099
+      "line": 3014
+    },
+    {
+      "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
+      "line": 3015
+    },
+    {
+      "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
+      "line": 3135
     },
     {
       "path": "packages/client/ui-settings-models/tests/provider-form.client.spec.tsx",
@@ -9055,42 +9055,42 @@
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 82
+      "line": 84
     },
     {
       "path": "packages/client/ui-settings-models/tests/store.client.spec.ts",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 100
+      "line": 102
     },
     {
       "path": "packages/client/ui-settings-models/tests/store.client.spec.ts",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 101
+      "line": 103
     },
     {
       "path": "packages/client/ui-settings-models/tests/store.client.spec.ts",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 197
+      "line": 199
     },
     {
       "path": "packages/client/ui-settings-models/tests/store.client.spec.ts",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 204
+      "line": 206
     },
     {
       "path": "packages/client/ui-settings-models/tests/store.client.spec.ts",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Retained from pinned upstream deepseek-ai/deepseek-harness (dsh-v0.2.3-alpha.3).",
-      "line": 531
+      "line": 533
     },
     {
       "path": "packages/client/ui-settings-web-search/src/client/web-search-card-controller.ts",
@@ -10805,21 +10805,21 @@
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Non-secret provider ID, label identifier, or workspace dependency declaration.",
-      "line": 46
+      "line": 44
     },
     {
       "path": "tandem-plugins/providers/src/provider-access.ts",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Non-secret provider ID, label identifier, or workspace dependency declaration.",
-      "line": 29
+      "line": 78
     },
     {
       "path": "tandem-plugins/providers/test/account-operations.test.ts",
       "rule": "secret-assignment",
       "scope": "tree",
       "reason": "Verified synthetic fixture or attribution in tree audit review.",
-      "line": 651
+      "line": 910
     },
     {
       "path": "tandem-plugins/providers/test/cpa-auth.test.ts",
@@ -16996,6 +16996,34 @@
       "rule": "pii-home-path",
       "scope": "history",
       "reason": "Allowlist path references to synthetic upstream VFS fixture directories in commit history."
+    },
+    {
+      "path": "tandem-plugins/providers/test/account-operations.test.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "reason": "Verified synthetic test input (\"synthetic-rejection\") for providerBindingSave error test.",
+      "line": 448
+    },
+    {
+      "path": "tandem-plugins/providers/test/account-operations.test.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "reason": "Verified synthetic test input (\"test-dummy-value\") for providerBindingSave rotation/rollback test.",
+      "line": 407
+    },
+    {
+      "path": "tandem-plugins/providers/test/account-operations.test.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "reason": "Verified synthetic test input (\"test-dummy-other\") for providerBindingSave rotation/rollback test.",
+      "line": 414
+    },
+    {
+      "path": "tandem-plugins/providers/test/account-operations.test.ts",
+      "rule": "secret-assignment",
+      "scope": "tree",
+      "reason": "Verified synthetic test input (\"test-dummy-other\") for providerBindingSave rotation/rollback test.",
+      "line": 443
     }
   ]
 }

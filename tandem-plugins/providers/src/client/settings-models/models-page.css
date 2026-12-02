@@ -77,3 +77,31 @@
   .vspm-quota-bar { grid-column: 1 / -1; }
 }
 .vspm-leave { display: flex; align-items: center; gap: var(--dsh-space-2); flex-wrap: wrap; }
+
+/* Settings › Subagents header and toolbar. */
+.vspm-section-header { display: flex; flex-direction: column; gap: var(--dsh-space-1); }
+.vspm-title { margin: 0; font: var(--dsh-type-section); color: var(--dsw-alias-label-primary); }
+.vspm-intro { margin: 0; font-size: var(--dsh-type-meta-size); line-height: var(--dsh-type-meta-line); color: var(--dsw-alias-label-secondary); }
+.vspm-toolbar { display: flex; justify-content: flex-end; }
+.vspm-role-line { display: flex; align-items: center; justify-content: space-between; gap: var(--dsh-space-3); flex-wrap: wrap; }
+.vspm-role-line .vspm-select { min-width: 12rem; max-width: 100%; }
+.vspm-disclosure { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--dsh-space-1); min-height: var(--dsh-hit-min); padding: 0 var(--dsh-space-1); border: none; border-radius: var(--dsw-radius-sm); background: transparent; cursor: pointer; font-size: var(--dsh-type-control-size); line-height: var(--dsh-type-control-line); color: var(--dsw-alias-label-secondary); }
+.vspm-disclosure:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+.vspm-disclosure-mark { display: inline-block; width: 1em; color: var(--dsw-alias-label-tertiary); }
+
+/* Provider-card extension inside a saved ui-settings-models card. */
+.vspm-slot-card { display: flex; flex-direction: column; gap: var(--dsh-space-2); color: var(--dsw-alias-label-primary); }
+.vspm-slot-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--dsh-space-2); flex-wrap: wrap; }
+.vspm-slot-badges { display: flex; flex-wrap: wrap; gap: var(--dsh-space-1); min-width: 0; }
+.vspm-slot-body { display: flex; flex-direction: column; gap: var(--dsh-space-3); padding: var(--dsh-space-3); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-layer-1); }
+.vspm-slot-part { display: flex; flex-direction: column; gap: var(--dsh-space-2); }
+.vspm-slot-part + .vspm-slot-part { padding-top: var(--dsh-space-3); border-top: 0.5px solid var(--dsw-alias-border-l2); }
+.vspm-slot-title { margin: 0; font: var(--dsh-type-meta); color: var(--dsw-alias-label-secondary); }
+.vspm-slot-form { padding: 0; }
+.vspm-slot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--dsh-space-2); }
+.vspm-textarea { min-height: calc(var(--dsh-control-h-md) * 2); padding: var(--dsh-space-1-5) var(--dsh-space-2); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); font: inherit; font-size: var(--dsh-type-input-size); color: var(--dsw-alias-label-primary); resize: vertical; }
+
+/* Models footer. */
+.vspm-footer { display: flex; flex-direction: column; gap: var(--dsh-space-3); }
+.vspm-footer-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--dsh-space-2); flex-wrap: wrap; }
+.vspm-row-actions { display: inline-flex; align-items: center; gap: var(--dsh-space-2); flex-wrap: wrap; }

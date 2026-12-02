@@ -33,10 +33,39 @@ export type StatusTab = 'quota' | 'success' | 'models';
 const TAB_KEY = 'vsp-providers.status.tab.v1';
 const EMPTY_QUOTA: StatusQuotaRows = { mode: 'legacy', rows: [], unconfigured: [] };
 /** Settings routes owned by fe-settings (`#/settings/<page>`). */
-export const SETTINGS_MODELS_HASH = '#/settings/vsp-models';
+export const SETTINGS_MODELS_HASH = '#/settings/models';
 export const SETTINGS_RUN_HASH = '#/settings/run';
+/** Hash prefix Settings writes to open Status › Models on one source's catalog (`#models/source:<encoded id>`). */
+export const CATALOG_HASH_PREFIX = '#models/source:';
+/** DOM event fired by Settings extensions so an already-mounted StatusBoard reloads console and quota data. */
+export const STATUS_REFRESH_EVENT = 'vsp-providers:status-refresh';
 
 type Detail = { kind: 'source'; id: string } | { kind: 'channel'; row: ChannelRow; attempt?: SourceHealthAttempt } | { kind: 'model'; id: string };
+
+/** One request to open a source's catalog; `revision` changes on every request, even for the same source. */
+export interface CatalogTarget { sourceId: string; revision: number }
+
+/**
+ * Parse a catalog navigation hash.
+ * @param hash - `location.hash`, with or without the leading `#`.
+ * @returns the decoded source id, or undefined when the hash is not a catalog target.
+ */
+export function parseCatalogHash(hash: string): string | undefined {
+  const value = hash.startsWith('#') ? hash : `#${hash}`;
+  if (!value.startsWith(CATALOG_HASH_PREFIX)) return undefined;
+  try {
+    const id = decodeURIComponent(value.slice(CATALOG_HASH_PREFIX.length));
+    return id === '' ? undefined : id;
+  } catch { return undefined; }
+}
+
+/** Read the catalog target from the current hash and remove it so a later mount or tab change is not redirected again. */
+function consumeCatalogHash(): string | undefined {
+  const sourceId = parseCatalogHash(location.hash);
+  if (sourceId === undefined) return undefined;
+  try { history.replaceState(history.state, '', `${location.pathname}${location.search}`); } catch { /* history blocked: the target is still applied once per hash change */ }
+  return sourceId;
+}
 
 function readTab(): StatusTab {
   try { const value = sessionStorage.getItem(TAB_KEY); return value === 'success' || value === 'models' ? value : 'quota'; } catch { return 'quota'; }
@@ -80,7 +109,9 @@ export function StatusBoard({ rpc, t, navigate = hash => { location.hash = hash;
   const [error, setError] = useState<string | undefined>();
   const [refreshing, setRefreshing] = useState(false);
   const [lifecycle, setLifecycle] = useState<LifecycleStatus | undefined>(() => peekLifecycleCache(rpc));
-  const [tab, setTabState] = useState<StatusTab>(readTab);
+  const [initialTarget] = useState(() => parseCatalogHash(location.hash));
+  const [catalogTarget, setCatalogTarget] = useState<CatalogTarget | undefined>(() => initialTarget === undefined ? undefined : { sourceId: initialTarget, revision: 1 });
+  const [tab, setTabState] = useState<StatusTab>(() => initialTarget === undefined ? readTab() : 'models');
   const [detail, setDetail] = useState<Detail | undefined>();
   const [menuOpen, setMenuOpen] = useState(false);
   const [healthToken, setHealthToken] = useState(0);
@@ -143,6 +174,27 @@ export function StatusBoard({ rpc, t, navigate = hash => { location.hash = hash;
   }, [rpc, loadConsole, loadLifecycle]);
 
   const setTab = (next: StatusTab) => { setTabState(next); setDetail(undefined); try { sessionStorage.setItem(TAB_KEY, next); } catch { /* storage blocked: keep the in-memory tab */ } };
+  useEffect(() => {
+    const open = () => {
+      const sourceId = consumeCatalogHash();
+      if (sourceId === undefined) return;
+      setTabState('models'); setDetail(undefined);
+      try { sessionStorage.setItem(TAB_KEY, 'models'); } catch { /* storage blocked: keep the in-memory tab */ }
+      setCatalogTarget(current => ({ sourceId, revision: (current?.revision ?? 0) + 1 }));
+      void loadConsole(true);
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, [loadConsole]);
+  useEffect(() => {
+    const onRefresh = () => {
+      void loadConsole(true);
+      void quota.store.refresh();
+    };
+    window.addEventListener(STATUS_REFRESH_EVENT, onRefresh);
+    return () => window.removeEventListener(STATUS_REFRESH_EVENT, onRefresh);
+  }, [loadConsole, quota.store]);
   const now = quota.now;
   const quotaPending = quota.refreshing;
   const quotaRows = useMemo(() => view ? buildStatusQuotaRows(view.sources, quota.view?.cards, view.models, quotaPending, quota.view?.snapshotUpdatedAt !== undefined) : EMPTY_QUOTA, [view, quota.view, quotaPending]);
@@ -221,7 +273,7 @@ export function StatusBoard({ rpc, t, navigate = hash => { location.hash = hash;
               {(error || (tab === 'quota' && quota.error)) && <ErrorState layout="inline" message={t('readFailedSection')} details={error ?? quota.error} labels={labels} actions={[{ label: t('retry'), onClick: () => { void refresh(); } }]} />}
               {view && tab === 'quota' && <QuotaTab quotaRows={quotaRows} t={t} now={now} accounts={accounts} selectedId={detail?.kind === 'source' ? detail.id : undefined} onOpen={row => openSource(row.id)} toolbarEnd={null} />}
               {view && tab === 'success' && <SuccessTab health={health} names={names} models={modelRows} t={t} selectedKey={selectedKey} onOpen={row => setDetail({ kind: 'channel', row })} />}
-              {view && tab === 'models' && <ModelsTab rpc={rpc} rows={modelRows} sources={catalogSources} active={active} t={t}
+              {view && tab === 'models' && <ModelsTab rpc={rpc} rows={modelRows} sources={catalogSources} active={active} t={t} catalogTarget={catalogTarget}
                 selectedId={detail?.kind === 'model' ? detail.id : undefined} onOpen={row => setDetail({ kind: 'model', id: row.id })} onCatalogApplied={() => { void loadConsole(true); }} />}
             </SkeletonGate>}
         </div>

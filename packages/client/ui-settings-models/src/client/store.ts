@@ -106,6 +106,57 @@ export function joinProviderDirectory(
       - (right.provider === 'deepseek-account' ? 0 : right.provider === 'deepseek-official' ? 1 : 2))
 }
 
+/**
+ * Built-in routes the add-provider catalog lists first, one bucket per vendor
+ * in display order; a bucket lists the vendor's route ids in display order.
+ */
+export const PINNED_PROVIDER_BUCKETS: readonly (readonly string[])[] = [
+  ['openai'],
+  ['anthropic'],
+  ['google'],
+  ['opencode-go'],
+  ['deepseek-official', 'deepseek'],
+  ['zai-coding-cn', 'zai'],
+  ['minimax-cn', 'minimax'],
+  ['kimi-coding', 'moonshotai-cn', 'moonshotai'],
+]
+
+const pinnedRank = new Map(PINNED_PROVIDER_BUCKETS.flat().map((provider, index) => [provider, index]))
+
+/** The add-provider catalog split into its pinned group and the remaining routes. */
+export interface OrderedAddableProviders<T> {
+  /** Pinned routes in {@link PINNED_PROVIDER_BUCKETS} order. */
+  popular: T[]
+  /** Every other route, ordered by display name and then route id. */
+  all: T[]
+}
+
+/**
+ * Group adoptable catalog routes for the add-provider select.
+ * @param items - adoptable rows in any order.
+ * @param entryOf - reads the directory entry of one row.
+ * @returns the pinned group and the alphabetical remainder; the input is not modified.
+ */
+export function orderAddableProviders<T>(
+  items: readonly T[],
+  entryOf: (item: T) => Pick<ProviderDirectoryEntry, 'provider' | 'displayName'>,
+): OrderedAddableProviders<T> {
+  const popular: T[] = []
+  const all: T[] = []
+  for (const item of items) (pinnedRank.has(entryOf(item).provider) ? popular : all).push(item)
+  /* v8 ignore next -- popular only holds ranked routes */
+  const rank = (item: T): number => pinnedRank.get(entryOf(item).provider) ?? 0
+  return {
+    popular: popular.toSorted((left, right) => rank(left) - rank(right)),
+    all: all.toSorted((left, right) => {
+      const a = entryOf(left)
+      const b = entryOf(right)
+      return a.displayName.localeCompare(b.displayName, 'en', { sensitivity: 'base' })
+        || a.provider.localeCompare(b.provider, 'en')
+    }),
+  }
+}
+
 /** One provider row the page renders. */
 export interface ProviderRow {
   /** Account route has usable credentials for the configured inference origin. */

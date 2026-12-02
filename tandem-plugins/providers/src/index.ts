@@ -9,7 +9,7 @@ import { boundedQuotaRead, createQuotaRefreshLoop } from './quota-refresh-loop.j
 import { sourceAccountStatus } from './source-account-status.js';
 import { selectModelIntent } from './model-intent.js';
 import { ConsoleV3Controller } from './console-v3.js';
-import { resolveModelRouting, projectExpertRouting, addCatalogModels, identifyModel, modelSources, routeEnabled, parseModelRouting, parseExpertRoutingConfig } from './model-routing.js';
+import { resolveModelRouting, projectExpertRouting, addCatalogModels, identifyModel, modelSources, routeEnabled, parseModelRouting, parseExpertRoutingConfig, DEFAULT_MODEL_ROUTING } from './model-routing.js';
 import { configureExpertRoles } from './role-identity.js';
 import { createNativeCatalogSnapshot } from './native-catalog-snapshot.js';
 import { addNativeCatalogModels, currentHostModelPool } from './host-model-pool.js';
@@ -60,7 +60,7 @@ import { createDelegationController } from './delegation-host.js';
 import { registerSessionExpertGuide } from './session-expert-guide.js';
 import { projectWorkRules } from './work-rule-projection.js';
 import { createQuotaPreferencesController, createProviderQuotaController, createQuotaCardsReader, legacyQuotaResults, projectQuotaCards, parseQuotaPreferences, quotaCard, relevantQuota, QuotaCardsError, type QuotaCard, type QuotaPreferences } from './quota-cards.js';
-import { compileProviderAccess, configuredProviderAccess, validateProviderAccess } from './provider-access.js';
+import { compileProviderAccess, configuredProviderAccess, providerCpaAccounts, validateProviderAccess } from './provider-access.js';
 import { createQuotaService, createQuotaGenerationProbe } from './quota-service.js';
 import { readCodexPoolSnapshotFile } from './codex-pool-snapshot-file.js';
 import { cpaQuotaDenial } from './quota-parsers/common.js';
@@ -78,6 +78,7 @@ import { externalRouteCatalog } from './external-routes.js';
 import { externalRuntimeReader } from './external-runtime-reader.js';
 import { accountsFromProviderSettings } from './provider-settings-directory.js';
 import { buildRelayDirectory, type RelayAccountInput } from './relay-directory.js';
+import { createProviderBindingController, ProviderBindingError } from './provider-binding.js';
 
 import { ensureInheritedPolicy, validatePolicyRoutes, readPolicyObservation, type ReadPolicySession } from './policy-inheritance.js';
 declare module '@deepseek-ai/cordis' { interface Context { vspProviderPolicy: { readonly managesFallback: true } } }
@@ -93,10 +94,11 @@ export const Config = Schema.object({
   deviceBaseUrl: Schema.string().default(''),
   quotaSourceReader: Schema.union(['v1', 'legacy']).default('v1').description('Provider access/quota reader; legacy restores the pre-P1 account usage projection.'),
   providerAccess: Schema.any().volatile(),
+  providerBindingRevisions: Schema.dict(Schema.number()).default({}).hidden().volatile(),
   codexPoolQuotaSnapshotPath: Schema.string().default('').volatile().description('Absolute path to the local Codex pool quota snapshot.'),
-  cpaPoolProviders: Schema.union([Schema.const(null), Schema.array(Schema.string())]).default(null),
+  cpaPoolProviders: Schema.union([Schema.const(null), Schema.array(Schema.string())]).default(null).volatile(),
   cpaStatePath: Schema.string(),
-  cpaCapacity: Schema.object({ snapshotPath: Schema.string(), inventoryPath: Schema.string(), usageStatePath: Schema.string(), pythonExecutable: Schema.string() }),
+  cpaCapacity: Schema.object({ snapshotPath: Schema.string(), inventoryPath: Schema.string(), usageStatePath: Schema.string(), pythonExecutable: Schema.string() }).volatile(),
   ui: Schema.union([Schema.const(null), Schema.object({ portal: Schema.union([Schema.const(null), Schema.object({ visibleOrigins: Schema.array(Schema.string()).required(), returnUrl: Schema.string().required(), label: Schema.string() })]).default(null) })]).default(null),
   accounts: Schema.array(Schema.object({ id: Schema.string().required(), provider: Schema.string(), label: Schema.string(), routeAccount: Schema.string().pattern(CPA_ACCOUNT_PATTERN), credentialRef: Schema.string(), credentialFile: Schema.string(), poolPriority: Schema.number(), relayUsage: Schema.union([Schema.const(null), Schema.object({
     baseUrl: Schema.string().required(), format: Schema.union(['newapi', 'oneapi', 'sub2api', 'custom']),
@@ -104,7 +106,7 @@ export const Config = Schema.object({
     dataPath: Schema.string(), remainingField: Schema.string(), usedField: Schema.string(), unlimitedField: Schema.string(),
     currency: Schema.union(['USD', 'CNY']), unitsPerCurrency: Schema.number().min(0.00000001),
     managementUserId: Schema.string(), managementUserIdHeader: Schema.string(),
-  })]).default(null), region: Schema.union(['cn', 'global']).default('cn'), managementCredentialRef: Schema.string().pattern(/^[A-Za-z_][A-Za-z0-9_]*$/), billingMultiplier: Schema.number().min(0.0001).max(100), initialBalanceUSD: Schema.number().min(0), billingBaselineUsedUSD: Schema.number().min(0), billingKeyFingerprint: Schema.string().pattern(/^[a-f0-9]{64}$/) })).default([]).volatile(),
+  })]).default(null), region: Schema.union(['cn', 'global']).default('cn'), managementCredentialRef: Schema.string().pattern(/^[A-Za-z_][A-Za-z0-9_]*$/), billingMultiplier: Schema.number().min(Number.MIN_VALUE).max(100), initialBalanceUSD: Schema.number().min(0), billingBaselineUsedUSD: Schema.number().min(0), billingKeyFingerprint: Schema.string().pattern(/^[a-f0-9]{64}$/) })).default([]).volatile(),
   relayDirectoryAccounts: Schema.array(Schema.object({ id: Schema.string().required(), provider: Schema.string().required(), label: Schema.string(), baseURL: Schema.string(), relayName: Schema.string(), displayName: Schema.string(), relayGroupId: Schema.string(), protocol: Schema.string(), credentialRef: Schema.string(), services: Schema.array(Schema.object({ id: Schema.string().required(), label: Schema.string().required() })), models: Schema.array(Schema.object({ id: Schema.string().required(), name: Schema.string(), displayName: Schema.string(), efforts: Schema.array(Schema.string()) })), modelGrants: Schema.dict(Schema.array(Schema.string())) })).default([]).volatile(),
   hiddenAccounts: Schema.array(Schema.string()).default([]).volatile(),
   hiddenProviders: Schema.array(Schema.string()).default([]).volatile(),
@@ -128,7 +130,7 @@ export const Config = Schema.object({
   providerAliases: Schema.dict(Schema.string()).default({}).description('Explicit historical provider id to current registered provider id. No chains or implicit fallback.'),
   modelPreferences: Schema.any().default(defaultModelPreferences()).volatile(),
 });
-interface Config { providerAliases?: Record<string, string>; modelRouting?: { get(): unknown }; cpaCapacity?: CpaCapacitySource; cpaStatePath?: string; cpaPoolProviders?: string[] | null; ui?: unknown | { get(): unknown }; externalProviders?: string[]; cliQuotaProbes?: CliQuotaProbe[]; externalCatalogAdmission?: { get(): boolean }; quotaSourceReader?: 'v1' | 'legacy'; providerAccess?: { get(): unknown }; codexPoolQuotaSnapshotPath?: { get(): string }; hiddenAccounts?: string[] | { get(): string[] }; hiddenProviders?: string[] | { get(): string[] }; quotaCards?: { get(): unknown }; relayDirectoryAccounts?: RelayAccountInput[] | { get(): RelayAccountInput[] }; agentTrigger?: boolean; delegateTool?: boolean; cleanEvaluation?: boolean; legacyDelegateExpert?: boolean; syncTeams?: boolean; roleManualDir?: string; proxyUrl: string; claudeProxyUrl?: string; antigravityProxyUrl?: string; usageCacheSeconds: number; quotaSnapshotRefreshSeconds?: number; deviceLaunchFile: string; deviceBaseUrl: string; accounts?: AccountBinding[] | { get(): AccountBinding[] }; expertRouting?: { get(): unknown }; fallbackPolicy?: { get(): FallbackPolicy } }
+interface Config { providerAliases?: Record<string, string>; modelRouting?: { get(): unknown }; cpaCapacity?: CpaCapacitySource | { get(): CpaCapacitySource | undefined }; cpaStatePath?: string; cpaPoolProviders?: { get(): string[] | null }; ui?: unknown | { get(): unknown }; externalProviders?: string[]; cliQuotaProbes?: CliQuotaProbe[]; externalCatalogAdmission?: { get(): boolean }; quotaSourceReader?: 'v1' | 'legacy'; providerAccess?: { get(): unknown }; codexPoolQuotaSnapshotPath?: { get(): string }; hiddenAccounts?: string[] | { get(): string[] }; hiddenProviders?: string[] | { get(): string[] }; quotaCards?: { get(): unknown }; relayDirectoryAccounts?: RelayAccountInput[] | { get(): RelayAccountInput[] }; agentTrigger?: boolean; delegateTool?: boolean; cleanEvaluation?: boolean; legacyDelegateExpert?: boolean; syncTeams?: boolean; roleManualDir?: string; proxyUrl: string; claudeProxyUrl?: string; antigravityProxyUrl?: string; usageCacheSeconds: number; quotaSnapshotRefreshSeconds?: number; deviceLaunchFile: string; deviceBaseUrl: string; accounts?: AccountBinding[] | { get(): AccountBinding[] }; expertRouting?: { get(): unknown }; fallbackPolicy?: { get(): FallbackPolicy } }
 interface Input { provider: AccountProvider; accountId?: string; attempt?: string; value?: string; force?: boolean }
 function input(value: unknown): Input {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid request.');
@@ -187,12 +189,21 @@ export function apply(ctx: Context, config: Config): void {
   };
   const cpaAccounts = () => Array.isArray(config.accounts) ? config.accounts : config.accounts?.get() ?? [];
   const cpaAccess = () => config.quotaSourceReader === 'legacy' ? undefined : config.providerAccess?.get();
-  const cpaInventory = () => exportCpaInventory(cpaAccounts(), cpaAccess()).accounts;
-  const isCpaPool = (provider?: string) => provider !== undefined && (config.cpaPoolProviders?.some(id => canonicalProvider(id) === provider)
-    ?? (isCpaClaudePool(provider) && preflightCpaInventory(cpaAccounts(), cpaAccess()).declarationCount > 0));
+  const cpaBindings = (provider: string) => providerCpaAccounts(cpaAccounts(), configuredProviderAccess(cpaAccess()),
+    provider, config.cpaPoolProviders?.get(), canonicalProvider);
+  // The pin file records account history across pools. Dispatch eligibility comes from cpaBindings.
+  const cpaInventory = () => {
+    const legacy = exportCpaInventory(cpaAccounts()).accounts;
+    const typed = exportCpaInventory([], cpaAccess()).accounts;
+    return [...new Map([...legacy, ...typed].map(account => [account.routeAccount, account])).values()];
+  };
+  const cpaCapacity = () => config.cpaCapacity && 'get' in config.cpaCapacity ? config.cpaCapacity.get() : config.cpaCapacity;
+  const isCpaPool = (provider?: string) => provider !== undefined && (provider === 'claude-cpa' && cpaBindings(provider).hasBindings
+    || (config.cpaPoolProviders?.get()?.some(id => canonicalProvider(id) === provider)
+      ?? (isCpaClaudePool(provider) && preflightCpaInventory(cpaAccounts(), cpaAccess()).declarationCount > 0)));
   registerCpaCatalogAliases(ctx, isCpaPool);
   registerRouteEquivalence(ctx, canonicalRoute, isCpaPool);
-  const cpaScheduler = createCpaScheduler({ statePath: config.cpaStatePath, capacitySource: config.cpaCapacity, readInventory: cpaInventory });
+  const cpaScheduler = createCpaScheduler({ statePath: config.cpaStatePath, readPlan: () => readLocalCpaCapacityPlan(cpaCapacity()), readInventory: cpaInventory });
   const visibilityLiveSources = new WeakMap<object, symbol>();
   const liveVisibilityStamp = (session: import('@deepseek-ai/dsh-session').Session) => {
     let source = visibilityLiveSources.get(session);
@@ -237,6 +248,8 @@ export function apply(ctx: Context, config: Config): void {
   };
   ctx.on('llm/adapters-updated', refreshNativeCatalog);
   ctx.on('loader/volatile-update', refreshNativeCatalog);
+  ctx.on('credentials/record-updated', refreshNativeCatalog);
+  ctx.on('credentials/reference-updated', refreshNativeCatalog);
   const routingResolution = () => {
     const raw = config.expertRouting?.get();
     const models = config.modelRouting?.get(), fallbackRaw = config.fallbackPolicy?.get();
@@ -320,6 +333,7 @@ export function apply(ctx: Context, config: Config): void {
     validateExactRoutes: (agent, routes) => policyAccess.validateExact(agent.session, routes),
     validateCandidate: (agent, route, signal) => ctx.get('conversationRouteGuard')?.validate(SessionId(agent.session.id), route, 'inference', signal),
     isCpaPool,
+    cpaRouteAccounts: provider => cpaBindings(provider).routeAccounts,
     cpaModel: cpaScheduler.selectModel,
     ...journal,
     onExecution(receipt) {
@@ -343,6 +357,7 @@ export function apply(ctx: Context, config: Config): void {
   let consoleV3: ConsoleV3Controller | undefined;
   let quotaPreferences: ReturnType<typeof createQuotaPreferencesController> | undefined;
   let providerQuota: ReturnType<typeof createProviderQuotaController> | undefined;
+  let providerBinding: ReturnType<typeof createProviderBindingController> | undefined;
   const connectorGenerations = new Map<string, number>();
   let cpaPlanCache: Awaited<ReturnType<typeof readLocalCpaCapacityPlan>> | undefined;
   let cpaPlanFlight: Promise<void> | undefined;
@@ -367,7 +382,7 @@ export function apply(ctx: Context, config: Config): void {
       if (changed('expertRouting') || changed('modelRouting')) {
         const version = (value: unknown) => value && typeof value === 'object' && 'version' in value ? value.version : undefined;
         const nextVersion = version(next.expertRouting);
-        if (nextVersion === 3 || nextVersion === 4) parseExpertRoutingConfig(next.expertRouting, parseModelRouting(next.modelRouting));
+        if (nextVersion === 3 || nextVersion === 4) parseExpertRoutingConfig(next.expertRouting, parseModelRouting(nextVersion === 4 ? next.modelRouting ?? DEFAULT_MODEL_ROUTING : next.modelRouting));
         else if (changed('expertRouting') && next.expertRouting !== undefined) parseExpertRouting(next.expertRouting);
       }
     } }, ctx.fiber), 'VSP: explicit account and expert pages');
@@ -387,7 +402,31 @@ export function apply(ctx: Context, config: Config): void {
     preferences = createModelPreferencesController(scope.settings, namespace, canonicalProvider);
     quotaPreferences = createQuotaPreferencesController(scope.settings, namespace);
     providerQuota = createProviderQuotaController(scope.settings, providerAccessModel, namespace);
-    scope.effect(() => () => { delegation = undefined; consoleV3 = undefined; preferences = undefined; quotaPreferences = undefined; providerQuota = undefined; describeProviderSettings = () => []; }, 'VSP: detach configuration services');
+    providerBinding = createProviderBindingController({
+      read() {
+        const form = scope.settings.describe({ namespaces: [namespace], redactSecrets: true }).find(row => row.ns === namespace);
+        if (!form) throw new ProviderBindingError('PROVIDER_BINDING_UNAVAILABLE');
+        try { return { ...form, writable: scope.settings.writable, blockedPaths: controller.blockedSourcePaths() }; }
+        catch (_unavailableLayers) { throw new ProviderBindingError('PROVIDER_BINDING_UNAVAILABLE'); }
+      },
+      mutate: (ops, revision) => scope.settings.mutate(namespace, ops, revision),
+      credentials: ctx.credentials,
+      providerIds: () => ctx.llm.listProviders().map(provider => provider.id),
+      inferenceRef(provider) {
+        const directory = (ctx.llm.listConfigurableProviders?.() ?? []).filter(row => row.provider === provider);
+        return accountsFromProviderSettings([{ id: provider }], directory, describeProviderSettings(directory.map(row => row.settingsNs)), [])[0]?.credentialRef;
+      },
+      useProviderAccess: () => config.quotaSourceReader !== 'legacy',
+      usageCacheSeconds: config.usageCacheSeconds,
+      changed(accountIds, connectorIds) {
+        for (const id of new Set(accountIds)) reset(id);
+        invalidateConnectors(connectorIds);
+        queueMicrotask(() => {
+          try { launchQuotaRefresh(quotaLoop.signal); } catch { logQuotaRefreshFailure(); }
+        });
+      },
+    });
+    scope.effect(() => () => { delegation = undefined; consoleV3 = undefined; preferences = undefined; quotaPreferences = undefined; providerQuota = undefined; providerBinding = undefined; describeProviderSettings = () => []; }, 'VSP: detach configuration services');
     registerSessionExpertGuide(scope, (agent, tools) => {
       // Settings writes may still roll back; multi-namespace delegation commits
       // also withhold the projection between their individual writes.
@@ -445,13 +484,13 @@ export function apply(ctx: Context, config: Config): void {
       const routing = candidate.modelRouting?.get(), experts = candidate.expertRouting?.get();
       // The Loader retains the active entry when validation throws before a volatile commit.
       if (experts && typeof experts === 'object' && 'version' in experts && (experts.version === 3 || experts.version === 4)) {
-        parseExpertRoutingConfig(experts, parseModelRouting(routing));
+        parseExpertRoutingConfig(experts, parseModelRouting(experts.version === 4 ? routing ?? DEFAULT_MODEL_ROUTING : routing));
       } else if (routing != null) parseModelRouting(routing);
-      accountSnapshot([...candidate.accounts.get()], [], isolatedGoogle, providerIds(), configuredCpaPoolProviders(candidate.cpaPoolProviders));
+      accountSnapshot([...candidate.accounts.get()], [], isolatedGoogle, providerIds(), configuredCpaPoolProviders(candidate.cpaPoolProviders.get()));
     }
     return raw;
   });
-  let accounts = accountSnapshot(readAccounts(), [], isolatedGoogle, providerIds(), configuredCpaPoolProviders(config.cpaPoolProviders)).accounts;
+  let accounts = accountSnapshot(readAccounts(), [], isolatedGoogle, providerIds(), configuredCpaPoolProviders(config.cpaPoolProviders?.get())).accounts;
   let accountById = new Map(accounts.map(account => [account.id, account]));
   let hiddenIdentityIds = new Set(accounts.filter(isHidden).map(account => account.id));
   const selectAccount = (args: Input) => {
@@ -477,7 +516,7 @@ export function apply(ctx: Context, config: Config): void {
     cpaPlanCache = undefined;
     cpaPlanEpoch++;
     try {
-      const next = accountSnapshot(readAccounts(), accounts, isolatedGoogle, providerIds(), configuredCpaPoolProviders(config.cpaPoolProviders));
+      const next = accountSnapshot(readAccounts(), accounts, isolatedGoogle, providerIds(), configuredCpaPoolProviders(config.cpaPoolProviders?.get()));
       const nextHidden = new Set(next.accounts.filter(isHidden).map(account => account.id));
       const visibilityChanges = [...new Set([...hiddenIdentityIds, ...nextHidden])].filter(id => hiddenIdentityIds.has(id) !== nextHidden.has(id));
       const changed = [...new Set([...next.changed, ...visibilityChanges])];
@@ -780,17 +819,17 @@ export function apply(ctx: Context, config: Config): void {
       if (!usageAvailable) {
         const ref = binding?.credentialRef ?? topology.find(item => item.id === id && item.provider === provider)?.credentialRef;
         try {
-          if (!ref || typeof ctx.credentials.describe !== 'function') return { id, provider, label, method, usageAvailable, revision: revisions.get(id) ?? 0, connected: false, connectionState: 'unknown' };
+          if (!ref || typeof ctx.credentials.describe !== 'function') return { id, provider, label, method, usageAvailable, revision: revisions.get(id) ?? 0, connected: false, configured: Boolean(binding), connectionState: 'unknown' };
           const info = await ctx.credentials.describe(credentialRef(ref));
-          return { id, provider, label, method, usageAvailable, revision: revisions.get(id) ?? 0, connected: info.configured, credentialConfigured: info.configured, connectionState: info.configured ? 'configured' : 'unconfigured', source: info.source };
+          return { id, provider, label, method, usageAvailable, revision: revisions.get(id) ?? 0, connected: info.configured, configured: Boolean(binding) || info.configured, credentialConfigured: info.configured, connectionState: info.configured ? 'configured' : 'unconfigured', source: info.source };
         } catch (_descriptionUnavailable) {
-          return { id, provider, label, method, usageAvailable, revision: revisions.get(id) ?? 0, connected: false, connectionState: 'unknown' };
+          return { id, provider, label, method, usageAvailable, revision: revisions.get(id) ?? 0, connected: false, configured: Boolean(binding), connectionState: 'unknown' };
         }
       }
       try {
         const access = await accountAccess(ctx.credentials, provider, binding);
-        return { id, provider, label, method, usageAvailable, revision: revisions.get(id) ?? 0, connected: !!access, source: access?.source, managementAvailable: !!binding?.relayUsage && !!binding.managementCredentialRef, managementConfigured: !!binding?.relayUsage && !!binding.managementCredentialRef && !!(await ctx.credentials.describe?.(credentialRef(binding.managementCredentialRef)))?.configured, expiresAt: access?.expires, localAvailable: provider === 'devin' && localAvailable, login, catalogError: provider === 'devin' ? devin.catalogError : undefined };
-      } catch (error) { return { id, provider, label, method, usageAvailable, revision: revisions.get(id) ?? 0, connected: false, detail: error instanceof CpaAccessError ? error.code : 'credentialExpired', localAvailable: provider === 'devin' && localAvailable, login }; }
+        return { id, provider, label, method, usageAvailable, revision: revisions.get(id) ?? 0, connected: !!access, configured: Boolean(binding) || !!access, source: access?.source, managementAvailable: !!binding?.relayUsage && !!binding.managementCredentialRef, managementConfigured: !!binding?.relayUsage && !!binding.managementCredentialRef && !!(await ctx.credentials.describe?.(credentialRef(binding.managementCredentialRef)))?.configured, expiresAt: access?.expires, localAvailable: provider === 'devin' && localAvailable, login, catalogError: provider === 'devin' ? devin.catalogError : undefined };
+      } catch (error) { return { id, provider, label, method, usageAvailable, revision: revisions.get(id) ?? 0, connected: false, configured: Boolean(binding), detail: error instanceof CpaAccessError ? error.code : 'credentialExpired', localAvailable: provider === 'devin' && localAvailable, login }; }
     }));
   }
   function admitLegacyUsageAccount(account: ReturnType<typeof selectAccount>) {
@@ -961,9 +1000,10 @@ export function apply(ctx: Context, config: Config): void {
     if (!quotaAbort.signal.aborted) ctx.logger?.warn('VSP: background quota snapshot refresh could not complete.');
   }
   function refreshCpaDisplayPlan(signal: AbortSignal) {
-    if (cpaPlanFlight || signal.aborted || !config.cpaCapacity?.snapshotPath && !config.cpaCapacity?.inventoryPath) return;
+    const capacity = cpaCapacity();
+    if (cpaPlanFlight || signal.aborted || !capacity?.snapshotPath && !capacity?.inventoryPath) return;
     const epoch = cpaPlanEpoch;
-    cpaPlanFlight = boundedQuotaRead(() => readLocalCpaCapacityPlan(config.cpaCapacity), 10_000, signal).then(plan => {
+    cpaPlanFlight = boundedQuotaRead(() => readLocalCpaCapacityPlan(capacity), 10_000, signal).then(plan => {
       if (!signal.aborted && cpaPlanEpoch === epoch) cpaPlanCache = plan;
     }, () => { /* Capacity is optional; quota cards still use their connector readings. */ }).finally(() => { cpaPlanFlight = undefined; });
   }
@@ -1012,6 +1052,10 @@ export function apply(ctx: Context, config: Config): void {
       }
     }
     if (endpoint === 'selectModelIntent') return selectModelIntent(ctx, payload, signal);
+    if (endpoint === 'providerBindingRead' || endpoint === 'providerBindingSave') {
+      if (!providerBinding) throw new ProviderBindingError('PROVIDER_BINDING_UNAVAILABLE');
+      return endpoint === 'providerBindingRead' ? providerBinding.read(payload) : providerBinding.save(payload, signal);
+    }
     if (endpoint === 'routeStrategyRead' || endpoint === 'routeStrategyPreview' || endpoint === 'routeStrategySave') {
       if (!consoleV3) return { ok: false, code: 'consoleUnavailable' };
       return consoleV3.strategy(endpoint === 'routeStrategyRead' ? 'read' : endpoint === 'routeStrategyPreview' ? 'preview' : 'save', payload, signal);
@@ -1140,7 +1184,7 @@ export function apply(ctx: Context, config: Config): void {
     const connection = scope.get('connection') as HostConnectionHandle & { authenticatedUrl?(base: string): string };
     const launchURL = config.deviceLaunchFile && config.deviceBaseUrl ? connection.authenticatedUrl?.(config.deviceBaseUrl) : undefined;
     if (launchURL) scope.effect(() => publishDeviceLaunch(config.deviceLaunchFile, launchURL), 'VSP: private device launch capability');
-    for (const endpoint of ['selectModelIntent', 'routeStrategyRead', 'routeStrategyPreview', 'routeStrategySave', 'settings.models.read', 'settings.models.patch', 'settings.models.catalog.read', 'settings.models.catalog.preview', 'settings.models.catalog.apply', 'status.sources.accounts.read', 'sourceHealth.read', 'sourceHealth.attempts', 'consoleV3Read', 'consoleV3Save', 'quotaCards', 'refreshQuota', 'quotaPreferences', 'saveQuotaPreferences', 'quotaBindings', 'getQuotaBindings', 'saveQuotaBinding', 'saveQuotaCards', 'status', 'relayDirectory', 'usage', 'login', 'answer', 'cancel', 'reuse', 'logout', 'catalog', 'setKey', 'setManagementKey', 'delegation', 'saveDelegation', 'modelPreferences', 'saveModelPreferences', 'routeVisibility', 'failureDetail', 'clientConfig']) {
+    for (const endpoint of ['selectModelIntent', 'routeStrategyRead', 'routeStrategyPreview', 'routeStrategySave', 'settings.models.read', 'settings.models.patch', 'settings.models.catalog.read', 'settings.models.catalog.preview', 'settings.models.catalog.apply', 'status.sources.accounts.read', 'sourceHealth.read', 'sourceHealth.attempts', 'consoleV3Read', 'consoleV3Save', 'providerBindingRead', 'providerBindingSave', 'quotaCards', 'refreshQuota', 'quotaPreferences', 'saveQuotaPreferences', 'quotaBindings', 'getQuotaBindings', 'saveQuotaBinding', 'saveQuotaCards', 'status', 'relayDirectory', 'usage', 'login', 'answer', 'cancel', 'reuse', 'logout', 'catalog', 'setKey', 'setManagementKey', 'delegation', 'saveDelegation', 'modelPreferences', 'saveModelPreferences', 'routeVisibility', 'failureDetail', 'clientConfig']) {
       const method = endpoint.startsWith('settings.models.') || endpoint.startsWith('status.sources.') || endpoint.startsWith('sourceHealth.') ? endpoint : `vsp-providers.${endpoint}`;
       scope.effect(() => connection.fetch.register({
         path: `/api/${method}`, methods: ['POST'], requestBody: 'buffered',
@@ -1148,7 +1192,14 @@ export function apply(ctx: Context, config: Config): void {
           if (endpoint === 'sourceHealth.attempts' && peer?.principal.kind !== 'owner') return new Response('forbidden', { status: 403 });
           if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return new Response('Expected JSON.', { status: 415 });
           let body: unknown;
-          try { const text = await request.text(); if (text.length > (endpoint === 'consoleV3Save' || endpoint === 'settings.models.patch' ? 262_144 : endpoint === 'saveQuotaCards' || endpoint === 'saveQuotaPreferences' || endpoint === 'saveModelPreferences' || endpoint === 'saveDelegation' || endpoint === 'routeVisibility' ? 64_000 : 12_000)) return new Response('Request too large.', { status: 413 }); body = JSON.parse(text); } catch { return new Response('Invalid JSON.', { status: 400 }); }
+          try {
+            const text = await request.text();
+            const limit = endpoint === 'consoleV3Save' || endpoint === 'settings.models.patch' ? 262_144
+              : ['providerBindingSave', 'saveQuotaCards', 'saveQuotaPreferences', 'saveModelPreferences', 'saveDelegation', 'routeVisibility'].includes(endpoint) ? 64_000 : 12_000;
+            const length = endpoint === 'providerBindingSave' ? Buffer.byteLength(text) : text.length;
+            if (length > limit) return new Response('Request too large.', { status: 413 });
+            body = JSON.parse(text);
+          } catch { return new Response('Invalid JSON.', { status: 400 }); }
           const envelope = body as { type?: string; rpcId?: string; method?: string; payload?: unknown } | null;
           if (!envelope || envelope.type !== 'client-request' || typeof envelope.rpcId !== 'string' || envelope.rpcId.length > 128 || envelope.method !== method) return new Response('Invalid request.', { status: 400 });
           let result;
@@ -1161,7 +1212,7 @@ export function apply(ctx: Context, config: Config): void {
               }, { headers: { 'cache-control': 'no-store' } });
             }
             const status = error instanceof UsageError ? error.status : undefined;
-            const code = error instanceof DevinNetworkAuthError || error instanceof QuotaCardsError || error instanceof DelegationError || error instanceof ModelPreferencesError || error instanceof NativeAccessError || error instanceof CpaAccessError ? error.code : status === 401 || status === 403 ? 'usageDenied' : status === 429 ? 'usageRateLimited' : endpoint === 'usage' ? 'usageFailed' : 'operationFailed';
+            const code = error instanceof DevinNetworkAuthError || error instanceof QuotaCardsError || error instanceof ProviderBindingError || error instanceof DelegationError || error instanceof ModelPreferencesError || error instanceof NativeAccessError || error instanceof CpaAccessError ? error.code : status === 401 || status === 403 ? 'usageDenied' : status === 429 ? 'usageRateLimited' : endpoint === 'usage' ? 'usageFailed' : 'operationFailed';
             result = { ok: false, error: { code, message: code, details: {} } };
           }
           return Response.json({ type: 'server-response', rpcId: envelope.rpcId, result }, { headers: { 'cache-control': 'no-store' } });

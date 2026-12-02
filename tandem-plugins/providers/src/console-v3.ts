@@ -18,7 +18,7 @@ function accessSourceName(access: { sources: readonly { name: string; inference:
 /** Revision-based console transaction using the existing Settings/ConfigEditor CAS owner. */
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import type { ConsoleV3View, ConsoleV3Patch, ConsoleV3Result, ConsoleV3ErrorCode, ExpertRoutingV4, ConsoleTierView, RoleTier, ModelRouting, RuntimeSourceView, QuotaDisplay } from './console-v3-contract.js';
+import type { ConsoleV3View, ConsoleV3Patch, ConsoleV3Result, ConsoleV3ErrorCode, ExpertRoutingV4, TieredRole, ConsoleTierView, RoleTier, ModelRouting, RuntimeSourceView, QuotaDisplay } from './console-v3-contract.js';
 import { ROLE_TIERS } from './console-v3-contract.js';
 import { DelegationError, DEFAULT_EXPERT_ROUTING, parseExpertRouting, type DelegationHost, type DelegationSnapshot, type DelegationCatalog, type NamespaceChange, type PathOp } from './delegation.js';
 import { addCatalogModels, expandModelPool, modelSources, parseModelRouting, parseExpertRoutingConfig, materializeExpertRoutingV4, resolveRoleTier, resolveModelRouting, sourcePolicy, recommendModel, storeModelRouting, ModelRoutingError, type RoutingResolution } from './model-routing.js';
@@ -40,6 +40,11 @@ export function resolveConsoleRouting(snapshot: DelegationSnapshot, externalProv
   return resolveModelRouting(raw, snapshot.source.value.modelRouting, object(snapshot.source.value.fallbackPolicy) as FallbackPolicy,
     () => raw ? parseExpertRouting(raw) : structuredClone(DEFAULT_EXPERT_ROUTING),
     Array.isArray(snapshot.pool.value.allowedModels) ? snapshot.pool.value.allowedModels : [], externalProviders);
+}
+function resolvedWithCatalog(snapshot: DelegationSnapshot, catalog: DelegationCatalog): RoutingResolution {
+  const resolution = resolveConsoleRouting(snapshot, catalog.models.filter(model => model.execution === 'external').map(model => model.provider));
+  addCatalogModels(resolution, catalog.models);
+  return resolution;
 }
 function projectSourceAccounts(routing: ModelRouting, access?: ProviderAccessModel, cpaPlan?: CpaCapacityPlan, isCpaPool = isCpaClaudePool) {
   const viewSources = structuredClone(routing.sources);
@@ -83,15 +88,15 @@ function projectSourceAccounts(routing: ModelRouting, access?: ProviderAccessMod
 }
 export function buildConsoleV3View(snapshot: DelegationSnapshot, catalog: DelegationCatalog, cards: QuotaCardView[] = [], runningSources?: RuntimeSourceView[], access?: ProviderAccessModel, cpaPlan?: CpaCapacityPlan, providerName?: (id: string) => string | undefined, isCpaPool = isCpaClaudePool): ConsoleV3View {
   const runtime = runningSources ?? [];
-  const resolution = resolveConsoleRouting(snapshot, catalog.models.filter(model => model.execution === 'external').map(model => model.provider));
-  addCatalogModels(resolution, catalog.models);
+  const resolution = resolvedWithCatalog(snapshot, catalog);
   const { modelRouting: routing, migration } = resolution;
   const experts = materializeExpertRoutingV4(resolution.expertRouting);
   const { viewSources, bindingsBySource, cpaBindingIds, poolSources } = projectSourceAccounts(routing, access, cpaPlan, isCpaPool);
   const series = projectSeriesCatalog(routing);
   const tierView = (id: string, tier: RoleTier): ConsoleTierView => {
     const r = resolveRoleTier(resolution, id, tier);
-    if (r?.mode !== 'route') throw new ModelRoutingError(['roles.' + id]);
+    if (!r) throw new ModelRoutingError(['roles.' + id]);
+    if (r.mode === 'inheritParent') return { model: '', effort: null, sourceIds: [], issues: [] };
     const recommendedModelId = recommendModel(routing, r.model, r, catalog.models, id === 'manager');
     return { model: r.model, effort: r.effort, recommendedModelId,
       sourceIds: modelSources(routing, recommendedModelId, { readonly: r.access === 'read', nativeOnly: id === 'manager' }).map(s => s.source),
@@ -100,8 +105,8 @@ export function buildConsoleV3View(snapshot: DelegationSnapshot, catalog: Delega
   const tiers = (id: string) => ({ fast: tierView(id, 'fast'), standard: tierView(id, 'standard'), hard: tierView(id, 'hard') });
   const roles = Object.entries(experts.roles).map(([id, role]) => {
     const tierViews = tiers(id), active = tierViews[role.defaultTier];
-    return { ...role, ...active, tierViews, id, currentSources: runtime.filter(s => s.role === id),
-      ...(active.recommendedModelId === active.model ? {} : { roleInheritedFromModelId: active.model }),
+    return { ...role, ...active, mode: role.mode ?? 'tiers' as const, tierViews, id, currentSources: runtime.filter(s => s.role === id),
+      ...(active.recommendedModelId && active.recommendedModelId !== active.model ? { roleInheritedFromModelId: active.model } : {}),
       preset: role.access === 'read' ? 'subagent-readonly' as const : 'subagent' as const };
   });
   const manager = experts.positionDefaults.manager;
@@ -117,7 +122,7 @@ export function buildConsoleV3View(snapshot: DelegationSnapshot, catalog: Delega
       sources: Object.entries(model.implementations).map(([id, impl]) => ({ id, enabled: routing.sources[id]?.enabled === true, inPolicy: sourcePolicy(routing, model.id).steps.some(step => step.source === id), available: catalog.models.some(entry => entry.provider === impl.provider && entry.model === impl.model) })),
       effectiveSources: available.map(source => source.source),
       efforts: [...new Set(available.flatMap(s => catalog.models.find(m => m.provider === s.provider && m.model === s.model)?.efforts ?? []))],
-      usedBy: [...roles.filter(r => Object.values(r.tiers).some(tier => tier.model === model.id)).map(r => r.id),
+      usedBy: [...roles.filter(r => r.mode === 'tiers' && Object.values(r.tiers).some(tier => tier.model === model.id)).map(r => r.id),
          ...(manager.mode === 'tiers' && Object.values(manager.tiers).some(tier => tier.model === model.id) ? ['manager'] : [])] };
   });
   return { version: 3, revision: consoleV3Revision(snapshot), config: { modelRouting: routing, expertRouting: experts }, models, runningAgentsAvailable: runningSources !== undefined,
@@ -133,7 +138,7 @@ export function buildConsoleV3View(snapshot: DelegationSnapshot, catalog: Delega
     pool: { models: routing.subagentPool.models, expanded: expandModelPool(routing, catalog.models) }, migration,
     capabilities: { triggers: ['auth', 'quota', 'failures', 'unavailable'], nativeMultiAccount: false, scriptScheduling: false, readonlyExternal: 'trust-instructions' } };
 }
-function validate(routing: ModelRouting, experts: ExpertRoutingV4, catalog: DelegationCatalog): void {
+function validate(routing: ModelRouting, experts: ExpertRoutingV4<TieredRole>, catalog: DelegationCatalog): void {
   const resolution = { modelRouting: routing, expertRouting: experts, migration: [] };
   const checkModel = (model: string, readonly: boolean, path: string, nativeOnly: boolean) => {
     if (!routing.subagentPool.models.includes(model)) throw new ConsoleV3Error('consolePoolMissing', [path + ': ' + model]);
@@ -164,9 +169,9 @@ function mapError(error: unknown): ConsoleV3Result<never> {
 export class ConsoleV3Controller {
   private queue: Promise<void> = Promise.resolve();
   readonly catalog = createCatalogOperations({
-    read: async () => {
-      const snapshot = await this.host.read();
-      return { revision: consoleV3Revision(snapshot), routing: resolveConsoleRouting(snapshot).modelRouting };
+    read: async signal => {
+      const [snapshot, catalog] = await Promise.all([this.host.read(), this.host.catalog(signal)]);
+      return { revision: consoleV3Revision(snapshot), routing: resolvedWithCatalog(snapshot, catalog).modelRouting };
     },
     apply: (snapshot, routing, signal) => this.writeCatalog(snapshot, routing, signal),
     discovery: () => this.extra.discovery?.(),
@@ -241,7 +246,8 @@ export class ConsoleV3Controller {
       await this.host.mutate(source.ns, ops, source.revision, source.versionToken);
       const after = await this.host.read();
       if (!isDeepStrictEqual(after.source.value.modelRouting, value)) throw new CatalogOperationError('CATALOG_WRITE_UNCERTAIN');
-      return { revision: consoleV3Revision(after), routing: resolveConsoleRouting(after).modelRouting };
+      const catalog = await this.host.catalog(signal);
+      return { revision: consoleV3Revision(after), routing: resolvedWithCatalog(after, catalog).modelRouting };
     } finally { release(); }
   }
   private async write(input: unknown, signal?: AbortSignal): Promise<ConsoleV3View> {
@@ -257,8 +263,14 @@ export class ConsoleV3Controller {
     const routing = parseModelRouting(patch.modelRouting ?? current.modelRouting);
     const requestedExperts = structuredClone(patch.expertRouting ?? current.expertRouting);
     if (patch.expertRouting && object(requestedExperts.roles) !== requestedExperts.roles) throw new ConsoleV3Error('consoleInvalidInput', ['expertRouting.roles']);
-    if (patch.expertRouting) requestedExperts.removedRoles = [...new Set([...(current.expertRouting.removedRoles ?? []), ...(requestedExperts.removedRoles ?? []), ...Object.keys(current.expertRouting.roles).filter(role => !Object.hasOwn(requestedExperts.roles, role))])].filter(role => !Object.hasOwn(requestedExperts.roles, role));
-    const experts = materializeExpertRoutingV4(parseExpertRoutingConfig(requestedExperts, routing));
+    if (patch.expertRouting) {
+      const removed = Object.keys(current.expertRouting.roles).filter(role => !Object.hasOwn(requestedExperts.roles, role)
+        && resolveRoleTier(current, role)?.mode === 'route');
+      requestedExperts.removedRoles = [...new Set([...(current.expertRouting.removedRoles ?? []), ...(requestedExperts.removedRoles ?? []), ...removed])]
+        .filter(role => !Object.hasOwn(requestedExperts.roles, role));
+    }
+    const parsedExperts = parseExpertRoutingConfig(requestedExperts, routing);
+    const experts = parsedExperts.version === 4 ? parsedExperts : materializeExpertRoutingV4(parsedExperts);
     const catalog = await this.host.catalog(signal, { fresh: true });
     const legacyQuota = this.extra.legacyQuota?.() === true;
     if (legacyQuota && Object.hasOwn(raw, 'quotaDisplay')) {

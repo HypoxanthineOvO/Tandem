@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test, { after, type TestContext } from 'node:test';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import type { SettingsPresentation } from '@deepseek-ai/dsh-settings';
-import type { ConsoleV3Result, ConsoleV3View } from '../src/console-v3-contract.js';
+import type { ConsoleV3Result, ConsoleV3View, ProviderBindingView } from '../src/console-v3-contract.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { boot } from '@deepseek-ai/dsh-app-boot';
@@ -14,6 +14,10 @@ import type { SourceHealthAttempt } from '../src/source-health-attempts.js';
 import { apply } from '../src/index.js';
 import type { AccountBinding } from '../src/accounts.js';
 import { isAccountId } from '../src/account-id.js';
+import { exportCpaInventory } from '../src/cpa-account.js';
+import { compileProviderAccess } from '../src/provider-access.js';
+import { createProviderBindingController } from '../src/provider-binding.js';
+import { parseRouteEvent } from '../src/route-events-contract.js';
 import { parseQuotaPreferences, type QuotaPreferences } from '../src/quota-cards.js';
 import { DEFAULT_REFRESH, type ProviderAccessModel, type QuotaCardsResponse, type SourceConnection } from '../src/quota-types.js';
 
@@ -22,7 +26,7 @@ const originalHome = process.env.HOME;
 process.env.HOME = fixtureHome;
 after(async () => { if (originalHome === undefined) delete process.env.HOME; else process.env.HOME = originalHome; await rm(fixtureHome, { recursive: true, force: true }); });
 type RecordValue = { kind: 'grant'; payload: { access: string; expires?: number } } | { kind: 'api-key'; key: string };
-type StatusRow = { id: string; provider: string; connected: boolean; revision: number; method: string; usageAvailable: boolean; connectionState?: string; source?: string };
+type StatusRow = { id: string; provider: string; connected: boolean; configured?: boolean; revision: number; method: string; usageAvailable: boolean; connectionState?: string; source?: string };
 function host(options: { reader?: 'v1' | 'legacy'; accounts?: AccountBinding[]; providers?: string[]; configurable?: string[]; nativeProfiles?: Record<string, unknown>; environmentRefs?: readonly string[]; hiddenAccounts?: string[]; hiddenProviders?: string[]; records?: Map<string, RecordValue>; references?: Map<string, string>; console?: { snapshotPath?: string }; sourceNamespace?: string; entries?: readonly { disabled?: boolean; fiber?: object; options: { id: string; name?: string } }[] } = {}) {
   const routes = new Map<string, (request: Request) => Promise<Response>>();
   const records = options.records ?? new Map<string, RecordValue>();
@@ -140,7 +144,16 @@ function quotaInventoryFixture(): ProviderAccessModel {
   return model;
 }
 
-async function openQuotaLoader(t: TestContext, providerAccess: ProviderAccessModel, pendingRecord?: Promise<boolean>) {
+async function openQuotaLoader(t: TestContext, options: {
+  providerAccess?: ProviderAccessModel;
+  pendingRecord?: Promise<boolean>;
+  lockCapacity?: boolean;
+  accounts?: AccountBinding[];
+  cpaPoolProviders?: string[];
+  providers?: string[];
+  runtimeCpa?: boolean;
+} = {}) {
+  const { providerAccess, pendingRecord, lockCapacity, accounts, cpaPoolProviders, providers, runtimeCpa } = options;
   const root = await mkdtemp(join(fixtureHome, 'loader-'));
   const config = join(root, 'cordis.yml');
   const path = (module: string) => new URL(`../../../${module}`, import.meta.url).href;
@@ -149,51 +162,297 @@ async function openQuotaLoader(t: TestContext, providerAccess: ProviderAccessMod
     authorization: 'packages/credentials/authorization', systemPrompt: 'packages/core/system-prompt',
     projections: 'packages/session/session-projection',
     configEditor: 'packages/boot/config-editor', settings: 'packages/settings/settings',
+    ...(runtimeCpa ? { tools: 'packages/core/tools', agents: 'packages/core/agent', 'agent-loop': 'packages/core/agent-loop',
+      nativeTools: 'packages/core/tool-registry-native' } : {}),
   };
   const patchPath = join(root, 'cordis.patch.yml');
+  const overlayPath = join(root, 'higher.yml');
+  const snapshotPath = join(root, 'capacity.json');
+  if (runtimeCpa) await writeFile(snapshotPath, JSON.stringify({ checked_at: new Date().toISOString(), accounts: [
+    { prefix: 'cpa-west', eligible: false, weight: 0, reason: 'quota-exhausted' },
+    { prefix: 'cpa-east', eligible: true, weight: 1 },
+  ] }));
+  const overlay = lockCapacity ? [{ id: 'vsp-providers', config: { cpaCapacity: { snapshotPath: join(root, 'overlay-capacity.json') } } }] : [];
   const patches = [{ insert: [
     ...Object.entries(entries).map(([id, pkg]) => ({ id, name: path(`${pkg}/lib/index.js`) })),
+    ...(runtimeCpa ? [{ id: 'session-persistence-jsonl', name: path('packages/session/session-persistence-jsonl/lib/index.js'),
+      config: { root: join(root, 'sessions'), compression: 'none' } }] : []),
     { id: 'subagent-model-selection-settings', name: path('packages/subagent/tool-subagent/lib/model-selection-settings.js') },
     { id: 'vsp-providers', name: new URL('../lib/index.js', import.meta.url).href,
-      config: { providerAccess, cpaCapacity: { snapshotPath: join(root, 'absent-capacity.json'), inventoryPath: join(root, 'absent-inventory.json') } } },
+      config: { providerAccess, accounts, cpaPoolProviders, cpaStatePath: join(root, 'cpa-routing.json'),
+        cpaCapacity: { snapshotPath, inventoryPath: join(root, 'absent-inventory.json') } } },
   ] }];
   await writeFile(config, '[]\n');
   await writeFile(patchPath, JSON.stringify(patches));
+  if (lockCapacity) await writeFile(overlayPath, JSON.stringify(overlay));
   await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'vsp-console-fixture', dsh: { profile: { bundles: [] } } }));
   type FixtureRoute = { path: string; fetch(request: Request, peer?: { principal: { kind: string } }): Promise<Response> };
   const routes = new Map<string, FixtureRoute>();
   const valueReads: string[] = [];
-  const ctx = await boot('vsp-quota-regression', config, patches, fixture => {
+  const references = new Map<string, string>();
+  let rejectCredentialWrite = false;
+  const ctx = await boot('vsp-quota-regression', config, [...patches, ...overlay], fixture => {
     fixture.provide('profileContext', { name: 'fixture', dir: root, home: join(root, 'home'), cwd: root, patchPath,
-      installAnchor: root, startedBundles: [], overlayPaths: [], telemetryDisabledEnv: '1' });
+      installAnchor: root, startedBundles: [], overlayPaths: lockCapacity ? [overlayPath] : [], telemetryDisabledEnv: '1' });
     // Only the in-process transport and credential store are fixtures; Loader mounts VSP and the Host services.
     fixture.provide('connection', { fetch: { register(route: FixtureRoute) {
       routes.set(route.path, route); return () => { routes.delete(route.path); };
     } } } as never);
     fixture.provide('credentials', {
       describeRecord: async (key: string) => ({ configured: key === 'llm-pi-ai/fixture-native' || key === 'llm-pi-ai/kimi-coding' && (await pendingRecord ?? false), writable: false }),
-      describe: async (ref: string) => ({ configured: ref === 'KIMI_API_KEY', writable: false }),
+      describe: async (ref: string) => ({ configured: ref === 'KIMI_API_KEY' || references.has(ref), writable: ref.startsWith('PROVIDER_MGMT_') }),
       readRecord: async (key: string) => { valueReads.push(key); },
       resolve: async (ref: string) => { valueReads.push(ref); },
+      set: async (ref: string, value: string) => {
+        if (rejectCredentialWrite) throw new Error('Synthetic credential write rejection');
+        references.set(ref, value);
+      },
+      unset: async (ref: string) => { references.delete(ref); },
     } as never);
   });
   t.after(() => ctx.fiber.dispose());
-  const rpc = async <T>(endpoint: string, payload: object = {}): Promise<T> => {
+  const dispatches: [string, string][] = [];
+  if (providers?.length) {
+    const adapter = new class extends LlmAdapter {
+      override async listModels(provider: string) {
+        return (runtimeCpa ? ['cpa-west/claude-fixture', 'cpa-east/claude-fixture'] : []).map(id => ({ provider, id, name: id }));
+      }
+      override async resolveModel(provider: string, model: string) { return { provider, id: model, name: model }; }
+      override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+        dispatches.push([options.provider, options.model]);
+        yield { type: 'finish', reason: { kind: 'stop' } };
+      }
+    }();
+    ctx.effect(() => ctx.llm.registerAdapter(providers, adapter));
+  }
+  const request = async (endpoint: string, payload: object) => {
     const method = ['settings.models.', 'status.sources.'].some(prefix => endpoint.startsWith(prefix)) ? endpoint : `vsp-providers.${endpoint}`;
     const route = routes.get(`/api/${method}`);
     assert.ok(route, `VSP did not register ${method}`);
-    const response = await route.fetch(new Request('https://fixture.invalid', { method: 'POST', headers: { 'content-type': 'application/json' },
+    return route.fetch(new Request('https://fixture.invalid', { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ type: 'client-request', method, rpcId: endpoint, payload }) }), { principal: { kind: 'owner' } });
+  };
+  const rpc = async <T>(endpoint: string, payload: object = {}): Promise<T> => {
+    const response = await request(endpoint, payload);
     assert.equal(response.status, 200);
-    const envelope = await response.json() as { result: { ok: boolean; value: T } };
-    assert.ok(envelope.result.ok);
+    const envelope = await response.json() as { result: { ok: boolean; value: T; error?: { code: string } } };
+    assert.ok(envelope.result.ok, envelope.result.error?.code);
     return envelope.result.value;
   };
-  return { rpc, valueReads };
+  const bindingSettings = () => ctx.settings.describe({ namespaces: ['vsp-providers'] }).find(row => row.ns === 'vsp-providers')!.value as {
+    accounts: AccountBinding[]; providerAccess?: ProviderAccessModel; cpaPoolProviders: string[]; providerBindingRevisions: Record<string, number>;
+  };
+  return { rpc, request, valueReads, patchPath, root, references, bindingSettings, ctx, dispatches,
+    rejectCredentialWrite: () => { rejectCredentialWrite = true; } };
+}
+
+test('provider-binding RPC rejects invalid input and capacity fields owned by an overlay', async t => {
+  const providerId = 'openai';
+  const { rpc, request, patchPath } = await openQuotaLoader(t, { lockCapacity: true, providers: [providerId] });
+  const initial = await rpc<ProviderBindingView>('providerBindingRead', { providerId });
+  assert.equal(initial.writable, true);
+  assert.equal(initial.cpaPoolWritable, true);
+  assert.equal(initial.snapshotWritable, false);
+  const before = await readFile(patchPath, 'utf8');
+  for (const [payload, code] of [
+    [{ providerId, kind: 'cpa-pool', cpaPool: { routeAccounts: ['cpa-east'], snapshotPath: '/fixture/locked.json' } }, 'PROVIDER_BINDING_LOCKED'],
+    [{ providerId, kind: 'cpa-pool', cpaPool: { routeAccounts: ['east'] } }, 'PROVIDER_BINDING_INVALID'],
+    [{ providerId, kind: 'newapi', newapi: { baseUrl: 'ftp://fixture.invalid' } }, 'PROVIDER_BINDING_INVALID'],
+    [{ providerId, kind: 'newapi', newapi: { baseUrl: 'https://fixture.invalid', billingMultiplier: 0 } }, 'PROVIDER_BINDING_INVALID'],
+  ] as const) {
+    const response = await request('providerBindingSave', payload);
+    assert.equal((await response.json() as { result: { error: { code: string } } }).result.error.code, code);
+  }
+  assert.equal(await readFile(patchPath, 'utf8'), before);
+});
+
+test('a field-level capacity lock permits a separate account write through the binding controller', async () => {
+  const providerId = 'openai';
+  let revision = 1;
+  let accounts: unknown = [];
+  const controller = createProviderBindingController({
+    read: () => ({ value: { accounts }, revision, writable: true, blockedPaths: [['cpaCapacity', 'snapshotPath']] }),
+    async mutate(ops, expected) {
+      assert.equal(expected, revision);
+      assert.equal(ops.length, 1);
+      const op = ops[0]!;
+      assert.equal(op.op, 'set');
+      assert.deepEqual(op.path, ['accounts']);
+      accounts = op.value;
+      revision++;
+    },
+    credentials: {
+      describe: async () => ({ configured: false, writable: false }),
+      set: async () => { assert.fail('No credential update requested'); },
+      unset: async () => { assert.fail('No credential update requested'); },
+    },
+    providerIds: () => [providerId],
+    inferenceRef: () => undefined,
+    useProviderAccess: () => false,
+    usageCacheSeconds: 300,
+    changed() {},
+  });
+  assert.partialDeepStrictEqual(await controller.read({ providerId }), { writable: true, cpaPoolWritable: true, snapshotWritable: false });
+  const saved = await controller.save({ providerId, kind: 'newapi', newapi: { baseUrl: 'https://fixture.invalid', billingMultiplier: 2 } });
+  assert.equal(saved.newapi?.billingMultiplier, 2);
+  await assert.rejects(controller.save({ providerId, kind: 'cpa-pool', cpaPool: { routeAccounts: ['cpa-east'], snapshotPath: '/fixture/locked.json' } }),
+    { code: 'PROVIDER_BINDING_LOCKED' });
+  assert.deepEqual(await controller.read({ providerId }), saved);
+});
+
+for (const configuredAccess of [false, true]) {
+  const storage = configuredAccess ? 'providerAccess' : 'accounts';
+  const configFor = (accounts: AccountBinding[]) => configuredAccess ? {
+    providerAccess: compileProviderAccess({ accounts: accounts.map(account => ({ ...account })), relayDirectoryAccounts: [], quotaCards: {}, providerIds: [] }),
+  } : { accounts };
+
+  test(`New API saves and clears only the selected relay in ${storage}`, async t => {
+    const providerId = 'openai';
+    const baseUrl = 'http://127.0.0.1:1/relay';
+    const rows = [{ id: 'work', billingMultiplier: 1 }, { id: 'personal', billingMultiplier: 1.5 }]
+      .map(row => ({ ...row, provider: providerId, credentialRef: 'FIXTURE_INFERENCE_REF', relayUsage: { baseUrl } }));
+    const { rpc, bindingSettings } = await openQuotaLoader(t, { ...configFor(rows), providers: [providerId] });
+    const save = (patch: object) => rpc<ProviderBindingView>('providerBindingSave', { providerId, ...patch });
+    const before = bindingSettings();
+    const saved = await save({ kind: 'newapi', newapi: { baseUrl, billingMultiplier: 2 } });
+    assert.equal(saved.newapi?.billingMultiplier, 2);
+    const assertRows = (expected: [string, number][]) => {
+      const value = bindingSettings();
+      if (configuredAccess) {
+        assert.deepEqual(value.providerAccess!.connectors.map(connector => [
+          connector.parserOptions?.legacyAccountId, connector.parserOptions?.billingMultiplier,
+        ]), expected);
+        for (const collection of ['sources', 'bindings', 'connectors'] as const) {
+          assert.deepEqual(value.providerAccess![collection].find(row => row.id.endsWith(':personal')),
+            before.providerAccess![collection].find(row => row.id.endsWith(':personal')));
+        }
+      } else {
+        assert.deepEqual(value.accounts.map(account => [account.id, account.billingMultiplier]), expected);
+        assert.deepEqual(value.accounts.find(account => account.id === 'personal'), before.accounts.find(account => account.id === 'personal'));
+      }
+    };
+    assertRows([['work', 2], ['personal', 1.5]]);
+    assert.equal((await save({ kind: 'none' })).newapi?.billingMultiplier, 1.5);
+    assertRows([['personal', 1.5]]);
+  });
+
+  test(`Shared CPA alias edits preserve claude-cpa inventory in ${storage}`, async t => {
+    const providers = ['anthropic', 'cpa-claude', 'example-cpa', 'claude-cpa'];
+    const rows = [{ id: 'cpa1', provider: 'claude-cpa', routeAccount: 'cpa1', poolPriority: 4,
+      credentialFile: '/fixture/account.json', credentialRef: 'FIXTURE_CPA_REF' }];
+    const { rpc, bindingSettings } = await openQuotaLoader(t, {
+      ...configFor(rows), providers, cpaPoolProviders: ['anthropic', 'cpa-claude', 'example-cpa'],
+    });
+    const read = (providerId: string) => rpc<ProviderBindingView>('providerBindingRead', { providerId });
+    const save = (kind: string, patch: object = {}) => rpc<ProviderBindingView>('providerBindingSave', { providerId: 'anthropic', kind, ...patch });
+    const before = bindingSettings();
+    for (const provider of providers) {
+      const binding = await read(provider);
+      assert.equal(binding.kind, 'cpa-pool');
+      assert.deepEqual(binding.cpaPool?.routeAccounts, ['cpa1']);
+    }
+    assert.deepEqual((await save('cpa-pool', { cpaPool: { routeAccounts: ['cpa1'] } })).cpaPool?.routeAccounts, ['cpa1']);
+    assert.equal((await save('none')).kind, 'none');
+    const sibling = await read('cpa-claude');
+    assert.equal(sibling.kind, 'cpa-pool');
+    assert.deepEqual(sibling.cpaPool?.routeAccounts, ['cpa1']);
+    const after = bindingSettings();
+    assert.deepEqual(after.cpaPoolProviders, ['cpa-claude', 'example-cpa']);
+    assert.deepEqual(after.accounts, before.accounts);
+    assert.deepEqual(after.providerAccess, before.providerAccess);
+    assert.deepEqual(exportCpaInventory(after.accounts, after.providerAccess).accounts.map(account => account.routeAccount), ['cpa1']);
+  });
+
+  test(`CPA runtime restricts scheduling to the active provider's accounts in ${storage}`, async t => {
+    const providers = ['pool-a', 'pool-b'];
+    const rows = [
+      { id: 'west', provider: 'pool-a', routeAccount: 'cpa-west' },
+      { id: 'east', provider: 'pool-b', routeAccount: 'cpa-east' },
+    ];
+    const { ctx, dispatches } = await openQuotaLoader(t, {
+      ...configFor(rows), providers, cpaPoolProviders: providers, runtimeCpa: true,
+    });
+    const run = async (provider: string) => {
+      const handle = await ctx.agents.create({ sessionId: SessionId(provider), agentOptions: { provider, model: 'claude-fixture' } });
+      handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: 'fixture' }], source: { kind: 'user' } }));
+      await handle.agent.whenIdle();
+      return handle.agent.session.snapshotEvents();
+    };
+    const westEvents = await run('pool-a');
+    const westRoute = westEvents.map(pluginRecordOf).findLast(event => event?.type === 'plugin:vsp/model-route');
+    assert.equal(parseRouteEvent(westRoute?.data)?.reasonCode, 'CPA_UNAVAILABLE');
+    assert.deepEqual(dispatches, []);
+    const eastEvents = await run('pool-b');
+    assert.deepEqual(dispatches, [['pool-b', 'cpa-east/claude-fixture']], JSON.stringify(eastEvents.findLast(event => event.type === 'turn/end')));
+  });
+
+  test(`Loader round-trips provider bindings through ${configuredAccess ? 'configured providerAccess' : 'account settings'}`, async t => {
+    const fixture = await openQuotaLoader(t, { providerAccess: configuredAccess ? quotaInventoryFixture() : undefined });
+    const { rpc, request, patchPath, references } = fixture;
+    const providerId = 'devin';
+    const read = () => rpc<ProviderBindingView>('providerBindingRead', { providerId });
+    const save = (patch: object) => rpc<ProviderBindingView>('providerBindingSave', { providerId, ...patch });
+    const initial = await read();
+    assert.deepEqual(initial, { providerId, revision: initial.revision, writable: true, cpaPoolWritable: true, snapshotWritable: true, kind: 'none' });
+    const baseUrl = 'http://127.0.0.1:1/relay';
+    const saved = await save({ kind: 'newapi', expectedRevision: initial.revision, newapi: {
+      baseUrl: baseUrl + '///', billingMultiplier: 0.00001, managementUserId: ' 42 ', managementApiKey: ' synthetic-management ',
+    } });
+    assert.deepEqual(saved.newapi, { baseUrl, billingMultiplier: 0.00001, managementUserId: '42', managementKeyConfigured: true });
+    assert.deepEqual(await read(), saved);
+    assert.equal(references.size, 1);
+    assert.doesNotMatch(await readFile(patchPath, 'utf8'), /synthetic-management/);
+    const revisionBeforeRotation = fixture.bindingSettings().providerBindingRevisions[providerId]!;
+    const rotate = { kind: 'newapi', expectedRevision: saved.revision, newapi: {
+      baseUrl, billingMultiplier: 0.00001, managementUserId: '42', managementApiKey: 'test-dummy-value',
+    } };
+    const rotated = await save(rotate);
+    assert.ok(rotated.revision > saved.revision);
+    assert.deepEqual(rotated.newapi, saved.newapi);
+    assert.equal(fixture.bindingSettings().providerBindingRevisions[providerId], revisionBeforeRotation + 1);
+    const staleRotation = await request('providerBindingSave', { providerId, ...rotate,
+      newapi: { ...rotate.newapi, managementApiKey: 'test-dummy-other' } });
+    assert.equal((await staleRotation.json() as { result: { error: { code: string } } }).result.error.code, 'PROVIDER_BINDING_CONFLICT');
+    assert.deepEqual([...references.values()], ['test-dummy-value']);
+    const stale = await request('providerBindingSave', { providerId, kind: 'none', expectedRevision: initial.revision });
+    assert.equal((await stale.json() as { result: { error: { code: string } } }).result.error.code, 'PROVIDER_BINDING_CONFLICT');
+    const retained = await save({ kind: 'newapi', newapi: { baseUrl } });
+    assert.equal(retained.newapi?.managementKeyConfigured, true);
+    const cleared = await save({ kind: 'newapi', newapi: { baseUrl, clearManagementApiKey: true } });
+    assert.equal(cleared.newapi?.managementKeyConfigured, false);
+    assert.equal(references.size, 0);
+
+    const snapshotPath = join(fixture.root, 'cpa-capacity.json');
+    await writeFile(snapshotPath, JSON.stringify({ checked_at: new Date().toISOString(), accounts: [{ prefix: 'cpa-east', eligible: true, weight: 1 }] }));
+    const pool = await save({ kind: 'cpa-pool', cpaPool: { routeAccounts: ['cpa-east'], snapshotPath } });
+    assert.deepEqual(pool.cpaPool, { routeAccounts: ['cpa-east'], snapshotPath });
+    assert.deepEqual(await read(), pool);
+    const cards = await rpc<QuotaCardsResponse>('quotaCards');
+    assert.ok(cards.cards.some(card => card.provider === providerId && card.routeAccount === 'cpa-east'));
+    assert.equal((await save({ kind: 'none' })).kind, 'none');
+    const removed = await rpc<QuotaCardsResponse>('quotaCards');
+    assert.ok(!removed.cards.some(card => card.routeAccount === 'cpa-east'));
+    assert.ok(!configuredAccess || removed.cards.some(card => card.bindingId === 'binding-key-two'));
+    assert.deepEqual((await save({ kind: 'cpa-pool', cpaPool: { routeAccounts: ['cpa-east'] } })).cpaPool, pool.cpaPool);
+    assert.equal((await save({ kind: 'none' })).kind, 'none');
+
+    const rebound = await save({ ...rotate, expectedRevision: undefined });
+    const beforeRejectedRotation = fixture.bindingSettings();
+    fixture.rejectCredentialWrite();
+    const rejectedRotation = await request('providerBindingSave', { providerId, ...rotate, expectedRevision: rebound.revision,
+      newapi: { ...rotate.newapi, managementApiKey: 'test-dummy-other' } });
+    assert.equal((await rejectedRotation.json() as { result: { error: { code: string } } }).result.error.code, 'PROVIDER_BINDING_WRITE_FAILED');
+    assert.deepEqual(fixture.bindingSettings(), beforeRejectedRotation);
+    assert.deepEqual([...references.values()], ['test-dummy-value']);
+    await save({ kind: 'none' });
+    const failed = await request('providerBindingSave', { providerId, kind: 'newapi', newapi: { baseUrl, managementApiKey: 'synthetic-rejection' } });
+    assert.equal((await failed.json() as { result: { error: { code: string } } }).result.error.code, 'PROVIDER_BINDING_WRITE_FAILED');
+    assert.equal((await read()).kind, 'none');
+  });
 }
 
 test('Loader quota exposes stable account/source ids without exposing credentials', async t => {
-  const { rpc, valueReads } = await openQuotaLoader(t, quotaInventoryFixture());
+  const { rpc, valueReads } = await openQuotaLoader(t, { providerAccess: quotaInventoryFixture() });
   const view = await rpc<QuotaCardsResponse>('quotaCards');
   const refreshed = await rpc<QuotaCardsResponse>('refreshQuota', { cardId: 'binding-key-two' });
   const projection = (cards: QuotaCardsResponse['cards']) => cards.map(({ sourceId, accountId, configured, configuredReason }) =>
@@ -230,7 +489,7 @@ test('cold Loader publishes a fast native credential while a different account r
   let release!: (configured: boolean) => void;
   const blocked = new Promise<boolean>(resolve => { release = resolve; });
   t.after(() => release(false));
-  const { rpc } = await openQuotaLoader(t, quotaInventoryFixture(), blocked);
+  const { rpc } = await openQuotaLoader(t, { providerAccess: quotaInventoryFixture(), pendingRecord: blocked });
   const deadline = performance.now() + 1000;
   let cards: QuotaCardsResponse['cards'];
   do {
@@ -278,7 +537,7 @@ test('Loader Console V3 and Settings retain official Claude quota alongside the 
       ...(cpa ? { pairing: 'paired', routeAccount: 'cpa1' } : {}) });
     access.preferences.push({ bindingId, legacyCardId: `legacy-card-${key}` });
   }
-  const { rpc } = await openQuotaLoader(t, access);
+  const { rpc } = await openQuotaLoader(t, { providerAccess: access });
   const identity = (cards: QuotaCardsResponse['cards']) => cards.map(({ bindingId, id, sourceId, configured }) =>
     [bindingId, id, sourceId, configured]).sort(([a], [b]) => String(a).localeCompare(String(b)));
   const quota = identity((await rpc<QuotaCardsResponse>('quotaCards')).cards);
@@ -737,4 +996,60 @@ test('resolves loader namespace tandem-providers even when entry.fiber is unatta
   assert.equal(quotaRes.ok, true);
   const delegationRes = await state.rpc('delegation');
   assert.equal(delegationRes.ok, true);
+});
+
+for (const configuredAccess of [false, true]) {
+  const storage = configuredAccess ? 'providerAccess' : 'accounts';
+  test(`CPA pool switches directly to New API while preserving sibling pools in ${storage}`, async t => {
+    const providers = ['pool-a', 'pool-b'];
+    const rows: AccountBinding[] = [
+      { id: 'west', provider: 'pool-a', routeAccount: 'cpa-west' },
+      { id: 'east', provider: 'pool-b', routeAccount: 'cpa-east' },
+    ];
+    const access = configuredAccess ? compileProviderAccess({ accounts: rows.map(row => ({ ...row })), relayDirectoryAccounts: [], quotaCards: {}, providerIds: [] }) : undefined;
+    const { rpc, bindingSettings } = await openQuotaLoader(t, {
+      ...(configuredAccess ? { providerAccess: access } : { accounts: rows }),
+      providers,
+      cpaPoolProviders: providers,
+    });
+    const baseUrl = 'http://127.0.0.1:1/relay';
+    const saved = await rpc<ProviderBindingView>('providerBindingSave', {
+      providerId: 'pool-a',
+      kind: 'newapi',
+      newapi: { baseUrl, billingMultiplier: 2 },
+    });
+    assert.equal(saved.kind, 'newapi');
+    assert.equal(saved.newapi?.baseUrl, baseUrl);
+    assert.equal(saved.newapi?.billingMultiplier, 2);
+    const reread = await rpc<ProviderBindingView>('providerBindingRead', { providerId: 'pool-a' });
+    assert.equal(reread.kind, 'newapi');
+    assert.equal(reread.newapi?.baseUrl, baseUrl);
+    assert.equal(reread.newapi?.billingMultiplier, 2);
+    const sibling = await rpc<ProviderBindingView>('providerBindingRead', { providerId: 'pool-b' });
+    assert.equal(sibling.kind, 'cpa-pool');
+    assert.deepEqual(sibling.cpaPool?.routeAccounts, ['cpa-east']);
+    assert.deepEqual(bindingSettings().cpaPoolProviders, ['pool-b']);
+  });
+}
+
+test('vsp-providers.status reports configured=false for unconfigured placeholders and configured=true when bound or connected', async t => {
+  const clean = host({ providers: ['unmapped-custom'] });
+  t.after(() => clean.close());
+  const cleanRows = (await clean.rpc<StatusRow[]>('status')).value;
+  const cleanDevin = cleanRows.find(row => row.provider === 'devin');
+  const cleanCustom = cleanRows.find(row => row.id === 'unmapped-custom');
+  assert.equal(cleanDevin?.configured, false);
+  assert.equal(cleanCustom?.configured, false);
+
+  const { keyFor } = await import('../src/auth.js');
+  const validDevinJwt = `h.${Buffer.from(JSON.stringify({ session_id: 's1' })).toString('base64url')}.s`;
+  const bound = host({
+    accounts: [{ id: 'custom-bound', provider: 'custom-bound', credentialRef: 'CUSTOM_REF' }],
+    providers: ['custom-bound'],
+    records: new Map([[keyFor('devin'), { kind: 'grant', payload: { access: validDevinJwt, expires: Date.now() + 60_000 } }]]),
+  });
+  t.after(() => bound.close());
+  const boundRows = (await bound.rpc<StatusRow[]>('status')).value;
+  assert.equal(boundRows.find(row => row.id === 'custom-bound')?.configured, true);
+  assert.equal(boundRows.find(row => row.provider === 'devin')?.configured, true);
 });

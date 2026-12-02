@@ -4,28 +4,30 @@
  * switch, abnormal badges only (H-6), and a pushed detail page with display
  * name, credentials or sign-in, the three-state network control (X-NT-001),
  * pool accounts, models (catalog editing links to Status › Models), and the
- * delete action. Subagent and Quota tabs are registered by later stages.
+ * delete action. The plugin no longer registers this page as a Settings
+ * section — Settings › Models is the ui-settings-models page with this
+ * plugin's slot extensions (see ./install.tsx) — so this module remains only
+ * as the tested home of the source detail views.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Button, ConfirmPopover, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, createReadbackWrite, ErrorState, Input, SegmentedControl, Skeleton, SkeletonGate, StatusBadge,
-  Switch, Tabs, Toast, useToastSlot, type StatusBadgeState, type WriteOutcome,
+  Switch, Tabs, Toast, useToastSlot, type StatusBadgeState,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { ConsoleSourceView, ConsoleV3View, ModelRouting } from '../../console-v3-contract.js';
 import type { QuotaCardView } from '../../quota-types.js';
 import { displayIdentity } from '../model-catalog.js';
 import { modelDisplayName, providerDisplayName } from '../../model-display-name.js';
 import { neutralFailure } from '../status-board/quota-view.js';
-import type { ModelsKey } from './locales.js';
 import { SubagentTab, type SectionsEdit } from './SubagentTab.js';
+import { fmt, networkNotice, NoticeLine, routingNotice, writeSectionsOnce, type ModelsTranslate, type Notice } from './shared.js';
 import { QuotaTab } from './QuotaTab.js';
 import {
-  accountAction, ModelsError, networkApplied, patchModels, patchRouting, readAccounts, readModels, readNetwork, readSourceAccounts, writeNetwork,
+  accountAction, ModelsError, networkApplied, patchRouting, readAccounts, readModels, readNetwork, readSourceAccounts, writeNetwork,
   type AccountStatus, type ModelsRpc, type NetworkChoice, type NetworkView, type SettingsRemote, type SourceAccounts,
 } from './rpc.js';
 
-/** Translator of the `vsp.settings-models` namespace. */
-export type ModelsTranslate = (key: ModelsKey) => string;
+export type { ModelsTranslate } from './shared.js';
 
 /** Props supplied by the plugin's registration. */
 export interface ModelsPageProps {
@@ -38,10 +40,6 @@ export interface ModelsPageProps {
   openStatus: () => void;
   /** The Status page's catalog operations (VSP-031 four operations) for one source. */
   renderCatalog?: ((source: { id: string; name: string }, onApplied: () => void) => ReactNode) | undefined;
-}
-
-function fmt(text: string, values: Record<string, string | number>): string {
-  return text.replace(/\{(\w+)\}/gu, (match, key: string) => (Object.hasOwn(values, key) ? String(values[key]) : match));
 }
 
 type SourceType = 'official' | 'gateway' | 'relay';
@@ -156,41 +154,6 @@ function removed(routing: ModelRouting, id: string): ModelRouting {
   return next;
 }
 
-const INVALID_CODES = new Set(['consoleInvalidInput', 'consoleInconsistent', 'consoleApplyFailed', 'consoleModelMissing', 'consoleRoleAccess', 'consoleEffortUnsupported', 'consolePoolMissing']);
-
-type Notice = { tone: 'error' | 'warn'; text: string; detail?: string | undefined; unconfirmed?: boolean };
-
-function routingNotice(outcome: WriteOutcome<ConsoleV3View, ConsoleV3View>, t: ModelsTranslate): Notice | undefined {
-  if (outcome.kind === 'applied') return undefined;
-  if (outcome.kind === 'conflict') return { tone: 'warn', text: t('error.conflict') };
-  const error = outcome.error;
-  const code = error instanceof ModelsError ? error.code : '';
-  const detail = error instanceof ModelsError ? error.detail : String(error);
-  if (outcome.kind === 'unknown') return { tone: 'error', text: t('error.unconfirmed'), detail, unconfirmed: true };
-  if (INVALID_CODES.has(code)) return { tone: 'error', text: t('error.invalid'), detail };
-  return { tone: 'error', text: t('error.notApplied'), detail };
-}
-
-function networkNotice(error: unknown, t: ModelsTranslate): Notice {
-  const code = error instanceof ModelsError ? error.code : '';
-  const detail = error instanceof ModelsError ? error.detail : String(error);
-  if (code === 'NETWORK_CONFIG_INVALID') return { tone: 'error', text: t('error.networkInvalid'), detail };
-  if (code === 'NETWORK_LEGACY_UNVERIFIED') return { tone: 'error', text: t('error.networkLegacy'), detail };
-  if (code === 'NETWORK_AUTH_UNSUPPORTED' || code === 'NETWORK_TRANSPORT_UNSUPPORTED') return { tone: 'error', text: t('error.networkUnsupported'), detail };
-  if (code === 'NETWORK_GROUP_COOLDOWN') return { tone: 'error', text: t('error.networkCooldown'), detail };
-  if (code === 'SETTINGS_CONFLICT' || code === 'NETWORK_REVISION_RETIRED') return { tone: 'warn', text: t('error.conflict') };
-  if (code.startsWith('NETWORK_')) return { tone: 'error', text: t('error.networkMismatch'), detail };
-  return { tone: 'error', text: t('error.generic'), detail };
-}
-
-function NoticeLine({ notice, t, recheck }: { notice: Notice | undefined; t: ModelsTranslate; recheck?: (() => void) | undefined }) {
-  if (notice === undefined) return null;
-  if (notice.tone === 'warn') return <p className="vspm-notice-warn" role="status">{notice.text}</p>;
-  // "Check again" reads the state once; it never resends the write.
-  const actions = notice.unconfirmed && recheck ? [{ label: t('error.recheck'), onClick: recheck }] : undefined;
-  return <ErrorState layout="inline" message={notice.text} details={notice.detail} actions={actions} labels={{ details: t('details'), copy: t('copy'), copied: t('copied') }} />;
-}
-
 function recheckWith(setNotice: (notice: Notice | undefined) => void, recheck: () => Promise<boolean>, t: ModelsTranslate): () => void {
   return () => {
     setNotice(undefined);
@@ -269,17 +232,7 @@ export function ModelsPage({ rpc, settings, t, openCatalog, openStatus, renderCa
   const writeSections: SectionsEdit = async (next, applied) => {
     if (!data) return;
     const base = data.view;
-    const write = createReadbackWrite<ConsoleV3View, ConsoleV3View>({
-      expectedRevision: base.revision,
-      write: ({ expectedRevision }) => patchModels(rpc, String(expectedRevision), next({ modelRouting: base.config.modelRouting, expertRouting: base.config.expertRouting })),
-      readback: () => readModels(rpc),
-      applied,
-      // A lost reply or timeout is only read back, never resent (H-9): settings.models.patch names no persistence-uncertain outcome.
-      classify: error => (error instanceof ModelsError && error.code === 'consoleConflict' ? 'conflict' : 'failed'),
-      maxUncertainResends: 0,
-    });
-    const outcome = await write.run();
-    const view = outcome.kind === 'unknown' ? undefined : outcome.kind === 'applied' ? (outcome.result ?? outcome.state) : outcome.state;
+    const { outcome, view } = await writeSectionsOnce(rpc, base, next({ modelRouting: base.config.modelRouting, expertRouting: base.config.expertRouting }), applied);
     if (view) updateView(view);
     if (outcome.kind === 'applied') toast.show({ text: t('saved') });
     setSectionNotice(routingNotice(outcome, t));
@@ -642,7 +595,7 @@ function NetworkSection({ row, network, networkError, t, settings, reloadNetwork
                   const origin = originOf();
                   if (!portValid) { setNotice({ tone: 'error', text: t('detail.network.portInvalid') }); return; }
                   if (!origin) { setNotice({ tone: 'error', text: t('detail.network.noOrigin') }); return; }
-                  void save({ mode: 'port', port: portNumber, origin });
+                  void save({ mode: 'port', port: portNumber, origins: [origin] });
                 }}>
                   <Input inputMode="numeric" aria-label={t('detail.network.port')} placeholder={t('detail.network.port')} value={port} onChange={event => setPort(event.target.value.replace(/\D/gu, ''))} />
                   <Button type="submit" variant="outline" disabled={busy || !port}>{t('detail.network.save')}</Button>

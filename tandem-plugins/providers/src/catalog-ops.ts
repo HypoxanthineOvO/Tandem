@@ -16,7 +16,7 @@ export interface CatalogSnapshot {
   routing: ModelRouting;
 }
 interface Gateway {
-  read(): Promise<CatalogSnapshot>;
+  read(signal?: AbortSignal): Promise<CatalogSnapshot>;
   apply(snapshot: CatalogSnapshot, routing: ModelRouting, signal: AbortSignal): Promise<CatalogSnapshot>;
   discovery?(): ProviderCatalogDiscovery | undefined;
   registered?(providerId: string): boolean;
@@ -151,7 +151,7 @@ export function createCatalogOperations(host: Gateway, now = Date.now) {
     try {
       if (!id(source)) return invalid();
       signal.throwIfAborted();
-      const snapshot = await host.read(); revision = snapshot.revision;
+      const snapshot = await host.read(signal); revision = snapshot.revision;
       if (!Object.hasOwn(snapshot.routing.sources, source)) throw new CatalogOperationError('CATALOG_SOURCE_UNKNOWN');
       if (operation === 'read') return { ok: true, ...view(snapshot, source) };
       if (raw.expectedRevision !== revision) throw new CatalogOperationError('CATALOG_REVISION_CONFLICT');
@@ -165,7 +165,7 @@ export function createCatalogOperations(host: Gateway, now = Date.now) {
           throw new CatalogOperationError('CATALOG_DISCOVERY_UNSUPPORTED');
         }
         signal.throwIfAborted();
-        const saved = isDeepStrictEqual(snapshot.routing, preview.routing) ? await host.read() : await host.apply(snapshot, preview.routing, signal);
+        const saved = isDeepStrictEqual(snapshot.routing, preview.routing) ? await host.read(signal) : await host.apply(snapshot, preview.routing, signal);
         if (isDeepStrictEqual(snapshot.routing, preview.routing) && saved.revision !== revision) throw new CatalogOperationError('CATALOG_REVISION_CONFLICT');
         return { ok: true, revision: saved.revision, catalog: view(saved, source), applied: { added: preview.diff.add.length, updated: preview.diff.update.length, removed: preview.diff.remove.length }, ...(preview.restore ? { restorePreviewAvailable: true } : {}) };
       }
@@ -223,7 +223,7 @@ export function createCatalogOperations(host: Gateway, now = Date.now) {
       if (op.kind !== 'syncLatest') (routing.sourceCatalogs ??= {})[source] = state;
       validateSourceCatalogs(routing);
       signal.throwIfAborted();
-      const current = await host.read();
+      const current = await host.read(signal);
       if (current.revision !== revision) throw new CatalogOperationError('CATALOG_REVISION_CONFLICT');
       if (discoveredProvider && (providerFor(current.routing, source) !== discoveredProvider || !host.discovery?.()?.supports(discoveredProvider))) {
         throw new CatalogOperationError('CATALOG_DISCOVERY_UNSUPPORTED');

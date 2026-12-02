@@ -1,3 +1,5 @@
+import { isCpaAccount, isCpaClaudePool } from './cpa-account.js';
+import type { AccountBinding } from './accounts.js';
 import { relayQuotaQueries, type RelayUsageConfig } from './relay-usage.js';
 import {
   DEFAULT_REFRESH, type ProviderAccessInput as AccessInput, type ProviderAccessModel as AccessModel,
@@ -13,6 +15,53 @@ export interface LegacyProviderAccess {
 export type ProviderAccessInput = AccessInput & { usageCacheSeconds?: number; refresh?: Partial<RefreshPolicy> };
 export type ProviderAccessModel = AccessModel & { legacy?: LegacyProviderAccess };
 export type { ProviderSource, QuotaBinding, QuotaConnector } from './quota-types.js';
+
+/** Resolve a provider's quota bindings and the inference connections through which it uses them.
+ * @param model - configured provider access.
+ * @param provider - native provider ID.
+ * @param normalize - maps historical provider IDs to registered IDs.
+ * @returns binding/connector pairs with only the connections for this provider.
+ */
+export function providerQuotaBindings(model: ProviderAccessModel | undefined, provider: string, normalize = (id: string) => id) {
+  if (!model) return [];
+  return model.bindings.flatMap(binding => {
+    const source = model.sources.find(source => source.id === binding.sourceId);
+    const connector = model.connectors.find(connector => connector.id === binding.connectorId);
+    if (!source || !connector) return [];
+    const connections = source.inference.filter(connection => binding.connectionIds.includes(connection.connectionId) && normalize(connection.provider) === provider);
+    if (!connections.length && !(normalize(source.id) === provider && !binding.connectionIds.length)) return [];
+    return [{ binding, connector, connections }];
+  });
+}
+
+function isCpaConnector(connector: QuotaConnector): boolean {
+  return connector.parser.id === 'cpa' || connector.parser.id === 'legacy-cpa-file';
+}
+
+/** Find CPA declarations owned by a provider, or by the shared pool if it participates and has none of its own.
+ * @param accounts - legacy account declarations.
+ * @param access - configured typed quota bindings, when enabled.
+ * @param provider - native provider ID.
+ * @param poolProviders - explicit pool membership, or null/undefined for legacy alias defaults.
+ * @param normalize - maps historical provider IDs to registered IDs.
+ * @returns owned rows for editing and effective route accounts for dispatch.
+ */
+export function providerCpaAccounts(accounts: readonly AccountBinding[], access: ProviderAccessModel | undefined,
+  provider: string, poolProviders?: readonly string[] | null, normalize = (id: string) => id) {
+  const owned = (id: string) => ({
+    legacy: accounts.filter(account => normalize(account.provider ?? account.id) === id && isCpaAccount(account.routeAccount)),
+    typed: providerQuotaBindings(access, id, normalize).filter(({ binding, connector }) => isCpaConnector(connector)
+      && (binding.routeAccount || binding.pairing)),
+  });
+  const direct = owned(provider);
+  const member = poolProviders?.some(id => normalize(id) === provider) ?? isCpaClaudePool(provider);
+  const sharedProvider = normalize('claude-cpa');
+  const effective = member && provider !== sharedProvider && !direct.legacy.length && !direct.typed.length ? owned(sharedProvider) : direct;
+  const routeAccounts = [...new Set((effective.typed.length
+    ? effective.typed.filter(({ binding }) => binding.pairing !== 'pending').map(({ binding }) => binding.routeAccount)
+    : effective.legacy.map(account => account.routeAccount)).filter(isCpaAccount))];
+  return { direct, routeAccounts, hasBindings: effective.typed.length > 0 || effective.legacy.length > 0 };
+}
 
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): value is RecordValue => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -159,8 +208,8 @@ function protocol(value: unknown): Protocol {
   if (PROTOCOLS.has(value as Protocol)) return value as Protocol;
   return 'native';
 }
-function kind(provider: string): ProviderSource['kind'] {
-  return provider === 'claude-cpa' ? 'gateway' : OFFICIAL_PARSERS[provider] ? 'official' : 'relay';
+function kind(provider: string, cpa: boolean): ProviderSource['kind'] {
+  return OFFICIAL_PARSERS[provider] ? 'official' : cpa ? 'gateway' : 'relay';
 }
 function connection(account: RecordValue, connectionId: string, provider: string): ProviderSource['inference'][number] {
   return {
@@ -204,7 +253,8 @@ export function compileProviderAccess(input: ProviderAccessInput): ProviderAcces
     const sourceId = stableId('source', account.id), connectionId = stableId('connection', account.id);
     const connectorId = stableId('connector', account.id), bindingId = stableId('binding', account.id);
     const relayQuota = record(account.relayUsage) && text(account.relayUsage.baseUrl) ? account.relayUsage as unknown as RelayUsageConfig : undefined;
-    const sourceKind = relayQuota ? 'relay' : kind(provider);
+    const cpa = provider === 'claude-cpa' || Boolean(text(account.routeAccount));
+    const sourceKind = relayQuota ? 'relay' : kind(provider, cpa);
     const source: ProviderSource = {
       id: sourceId, kind: sourceKind, name: text(account.label) ?? provider, enabled: true,
       deployment: sourceKind === 'official' ? 'native' : 'external',
@@ -217,15 +267,15 @@ export function compileProviderAccess(input: ProviderAccessInput): ProviderAcces
     const endpoint = relayUsage?.baseUrl ?? source.inference[0]?.endpoint;
     const relayRef = text(account.managementCredentialRef) ?? text(account.credentialRef);
     const relay = source.kind === 'relay';
-    const parser = relay ? 'newapi-balance' : OFFICIAL_PARSERS[provider] ?? 'legacy-cpa-file';
-    const supported = relay ? !!relayRef : !!OFFICIAL_PARSERS[provider] || !!text(account.credentialFile);
+    const parser = relay ? 'newapi-balance' : cpa ? 'legacy-cpa-file' : OFFICIAL_PARSERS[provider] ?? 'legacy-cpa-file';
+    const supported = relay ? !!relayRef : cpa ? !!text(account.credentialFile) : !!OFFICIAL_PARSERS[provider] || !!text(account.credentialFile);
     const binding: QuotaBinding = {
       id: bindingId, sourceId, connectionIds: [connectionId], connectorId,
       scope: relay && !accountProfile ? { kind: 'token', accountId: account.id, tokenId: stableId('token', account.id) } : { kind: 'account', accountId: account.id },
       ...(text(account.externalAccountRef) ? { externalAccountRef: account.externalAccountRef as string } : {}),
-      ...(provider === 'claude-cpa' ? text(account.routeAccount) ? { routeAccount: account.routeAccount, pairing: 'paired' } : { pairing: 'pending' } : {}),
+      ...(cpa ? text(account.routeAccount) ? { routeAccount: account.routeAccount, pairing: 'paired' } : { pairing: 'pending' } : {}),
     };
-    if (provider === 'claude-cpa' && !binding.routeAccount) model.pending.push({ ref: account.id, reason: 'unpaired-account' });
+    if (cpa && !binding.routeAccount) model.pending.push({ ref: account.id, reason: 'unpaired-account' });
     if (!supported || parser === 'official-xiaomi') model.pending.push({ ref: account.id, reason: 'unsupported-parser' });
     const parserOptions: Record<string, string | number | boolean> = { legacyAccountId: account.id, provider };
     for (const field of ['region', 'poolPriority', 'billingMultiplier', 'initialBalanceUSD', 'billingBaselineUsedUSD', 'billingKeyFingerprint', 'credentialFile']) {

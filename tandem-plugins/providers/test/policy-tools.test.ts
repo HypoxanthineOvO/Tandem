@@ -20,7 +20,7 @@ function fixture() {
   tools.set('subagent', native);
   const subagents: any = { startActivation: async (spec: any) => ({ childId: spec.childId }), list: () => ['spawn'], getProvider: () => ({ prepareContinuable() {}, inheritsParentContext: false }), resolveMaxDepth: () => 2, listDescendants: async () => [...agents.values()].filter(a => a.id !== root.id).map(a => ({ kind: 'child', id: a.id, parentId: root.id })) };
   let flushes = 0;
-  const services: any = { tools: { register(tool: any) { tools.set(tool.name, tool); }, get(name: string) { return tools.get(name); }, async execute(spec: any) { nativeCalls.push(spec); if (native.refuse) return { isError: true, content: [{ type: 'text', text: native.refuse }] }; const args = spec.arguments; const start = await subagents.startActivation({ childId: `session-${randomUUID()}`, label: args.description, request: { parent: spec.agent, prompt: [{ type: 'text', text: args.prompt }], agentPreset: args.agent_preset ?? native.defaultPreset, maxDepth: 2, agentOptions: { provider: args.provider, model: args.model, reasoningEffort: args.reasoning_effort } } }); if (native.postError) return { isError: true, content: [{ type: 'text', text: native.postError }] }; return { value: { kind: 'activation', subagentId: start.childId } }; } }, subagents, agents: { get: (id: string) => agents.get(id) } };
+  const services: any = { tools: { register(tool: any) { tools.set(tool.name, tool); }, get(name: string) { return tools.get(name); }, async execute(spec: any) { assert.ok(Array.isArray(spec.calls) && spec.calls.length === 1); const call = spec.calls[0]; assert.equal(call.type, 'tool-call'); const args = JSON.parse(call.arguments); nativeCalls.push({ name: call.name, callId: call.id, arguments: args, agent: spec.agent, signal: spec.signal }); if (native.refuse) return { results: [{ callId: call.id, result: { isError: true, content: [{ type: 'text', text: native.refuse }] } }], additionalContexts: [], concluded: false }; const start = await subagents.startActivation({ childId: `session-${randomUUID()}`, label: args.description, request: { parent: spec.agent, prompt: [{ type: 'text', text: args.prompt }], agentPreset: args.agent_preset ?? native.defaultPreset, maxDepth: 2, agentOptions: { provider: args.provider, model: args.model, reasoningEffort: args.reasoning_effort } } }); if (native.postError) return { results: [{ callId: call.id, result: { isError: true, content: [{ type: 'text', text: native.postError }] } }], additionalContexts: [], concluded: false }; return { results: [{ callId: call.id, result: { isError: false, value: { kind: 'activation', subagentId: start.childId } } }], additionalContexts: [], concluded: false }; } }, subagents, agents: { get: (id: string) => agents.get(id) } };
   const ctx: any = { agents: services.agents, inject(_deps: string[], callback: (scope: any) => void) { callback(ctx); }, get(name: string) { return services[name]; }, sessions: { get: (id: string) => agents.get(id)?.session, flush: async () => { flushes++; return true; } } };
   const call = (name: string, args: object) => tools.get(name).execute(args, { agent: caller, signal: new AbortController().signal });
   return { ctx: ctx as Context, tools, agents, caller, subagents, native, nativeCalls, call, flushes: () => flushes };
@@ -269,3 +269,79 @@ for (const [legacy, tier, canonical] of [['explore', 'hard', 'executor-light'], 
     await assert.rejects(f.call('configure_provider_policy', { session_id: 'foreign', expert_role: legacy, expert_tier: tier }), /must be resident/);
   });
 }
+
+test('delegate_expert invokes real dsh-tools ToolsService.execute using ToolBatchInput contract', async t => {
+  const { createRequire } = await import('node:module');
+  const req = createRequire(new URL('../package.json', import.meta.url));
+  const load = (name: string) => import(req.resolve(name));
+  const { Context } = await import(createRequire(req.resolve('@deepseek-ai/dsh-tools')).resolve('@deepseek-ai/cordis'));
+  const { default: ToolsService, defineTool } = await load('@deepseek-ai/dsh-tools');
+  const { NativeToolRegistry } = await load('@deepseek-ai/dsh-tools/pipeline');
+  const { ToolCallId } = await load('@deepseek-ai/dsh-llm');
+  const ctx = new Context();
+  t.after(() => ctx.fiber.dispose());
+  for (const name of ['@deepseek-ai/dsh-session', '@deepseek-ai/dsh-session-projection', '@deepseek-ai/dsh-system-prompt', '@deepseek-ai/dsh-tools']) {
+    const mod = await load(name);
+    await ctx.plugin(mod.default ?? mod);
+  }
+  await new Promise(resolve => setTimeout(resolve, 30));
+  ctx.tools.setRoot(new NativeToolRegistry());
+  const forwarded: Array<Record<string, unknown>> = [];
+  ctx.provide('subagents', {} as never);
+  ctx.tools.register(defineTool({
+    name: 'subagent',
+    description: 'Native subagent fixture.',
+    parameters: {
+      description: { type: 'string', required: true },
+      prompt: { type: 'string', required: true },
+      provider: { type: 'string' },
+      model: { type: 'string' },
+      agent_preset: { type: 'string', enum: ['subagent-readonly'] },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          kind: { type: 'string', required: true },
+          subagentId: { type: 'string', required: true },
+          name: { type: 'string', required: true },
+        },
+      },
+      render: (_args: unknown, value: { name: string }) => [{ type: 'text', text: `started subagent ${value.name}` }],
+    },
+    execute: async (args: Record<string, unknown>) => {
+      forwarded.push(args);
+      return { kind: 'activation', subagentId: 'session-child-inherit', name: 'child-1' };
+    },
+  }));
+  registerExpertDelegationTool(
+    ctx,
+    () => parseExpertRouting({ version: 2, roles: Object.fromEntries(EXPERT_ROLES.map(r => [r, { provider: 'openai', model: 'gpt-6.1', effort: null, fallback: null }])) }),
+    () => 'subagent',
+    undefined,
+    () => undefined,
+    () => ({ mode: 'inheritParent', access: 'write', tier: 'standard' }),
+  );
+  await new Promise(resolve => setTimeout(resolve, 20));
+  const parentSession = Session.create(SessionId('session-parent-batch'));
+  const agent = { id: parentSession.id, session: parentSession, status: 'running' };
+  const batch = await ctx.tools.execute({
+    calls: [{
+      type: 'tool-call',
+      id: ToolCallId('call-expert-1'),
+      name: 'delegate_expert',
+      arguments: JSON.stringify({ role: 'executor-light', description: 'Inherit check', prompt: 'Do work' }),
+    }],
+    signal: new AbortController().signal,
+    agent: agent as never,
+  });
+  const outcome = batch.results[0]?.result;
+  assert.ok(outcome && !outcome.isError, JSON.stringify(outcome));
+  const payload = JSON.parse(String(outcome.value));
+  assert.equal(payload.subagentId, 'session-child-inherit');
+  assert.equal(payload.role, 'executor-light');
+  assert.equal(forwarded.length, 1);
+  assert.equal(forwarded[0]!.provider, undefined);
+  assert.equal(forwarded[0]!.model, undefined);
+});

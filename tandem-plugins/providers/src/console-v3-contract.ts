@@ -63,16 +63,22 @@ export const ROLE_TIERS = ['fast', 'standard', 'hard'] as const;
 export type RoleTier = typeof ROLE_TIERS[number];
 export interface TierRoute { model: string; effort: string | null }
 export interface TierRoutes { defaultTier: RoleTier; tiers: Record<RoleTier, TierRoute> }
-export interface TieredRole extends RoleDefinition, TierRoutes { onAllSourcesDown: OnAllSourcesDown }
+/** Omitted mode selects tiers for compatibility with existing v4 documents. */
+export interface TieredRole extends RoleDefinition {
+  mode?: 'inheritParent' | 'tiers';
+  defaultTier?: RoleTier;
+  tiers?: Record<RoleTier, TierRoute>;
+  onAllSourcesDown: OnAllSourcesDown;
+}
 export type ManagerDefaults = { mode: 'inheritParent' } | ({ mode: 'tiers' } & TierRoutes);
 /** Persisted on the first successful Settings save; reads also accept v3. */
-export interface ExpertRoutingV4 {
+export interface ExpertRoutingV4<Role extends TieredRole = TieredRole & TierRoutes> {
   version: 4;
   removedRoles?: string[];
-  roles: Record<string, TieredRole>;
+  roles: Record<string, Role>;
   positionDefaults: { manager: ManagerDefaults };
 }
-export type ExpertRoutingConfig = ExpertRoutingV3 | ExpertRoutingV4;
+export type ExpertRoutingConfig = ExpertRoutingV3 | ExpertRoutingV4<TieredRole>;
 export interface MigrationNotice {
   code: 'source-order-conflict' | 'pool-source-expanded' | 'isolated-model' | 'readonly-external-replaced' | 'legacy-policy';
   message: string; role?: string; model?: string;
@@ -112,9 +118,10 @@ export interface ConsoleSourceView extends RoutingSource {
   status: 'ready' | 'disabled' | 'unknown';
 }
 export interface ConsoleTierView extends TierRoute {
-  recommendedModelId: string; sourceIds: string[]; issues: string[];
+  recommendedModelId?: string; sourceIds: string[]; issues: string[];
 }
 export interface ConsoleRoleView extends RoleDefinition, RoleRouteV3, TierRoutes {
+  mode: 'inheritParent' | 'tiers';
   id: string; recommendedModelId?: string; roleInheritedFromModelId?: string; preset: 'subagent' | 'subagent-readonly';
   sourceIds: string[]; issues: string[]; currentSources: RuntimeSourceView[];
   tierViews: Record<RoleTier, ConsoleTierView>;
@@ -149,3 +156,46 @@ export interface ConsoleV3Rpc {
   consoleV3Save(patch: ConsoleV3Patch): Promise<ConsoleV3Result<ConsoleV3View>>;
 }
 export const CONSOLE_V3_RPC = { read: 'consoleV3Read', save: 'consoleV3Save' } as const;
+
+/** Per-provider quota setup and the profile revision for a subsequent save. */
+export interface ProviderBindingView {
+  providerId: string;
+  revision: number;
+  /** Whether the provider's account settings can be edited. */
+  writable: boolean;
+  /** Whether the provider can be added to or removed from the CPA pool. */
+  cpaPoolWritable?: boolean;
+  /** Whether the CPA capacity snapshot path can be edited. */
+  snapshotWritable?: boolean;
+  kind: 'none' | 'newapi' | 'cpa-pool';
+  newapi?: {
+    baseUrl: string;
+    billingMultiplier?: number;
+    managementUserId?: string;
+    managementKeyConfigured: boolean;
+  };
+  cpaPool?: {
+    routeAccounts: string[];
+    snapshotPath?: string;
+  };
+}
+
+/** Edit the provider's displayed binding. Shared CPA inventory belongs to its owning provider.
+ * Omit both key fields to retain the management credential.
+ */
+export interface ProviderBindingPatch {
+  providerId: string;
+  expectedRevision?: number;
+  kind: 'none' | 'newapi' | 'cpa-pool';
+  newapi?: {
+    baseUrl: string;
+    billingMultiplier?: number;
+    managementUserId?: string;
+    managementApiKey?: string;
+    clearManagementApiKey?: boolean;
+  };
+  cpaPool?: {
+    routeAccounts: string[];
+    snapshotPath?: string;
+  };
+}

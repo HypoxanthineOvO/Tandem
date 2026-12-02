@@ -9,7 +9,7 @@ import type {} from '@deepseek-ai/dsh-subagent';
 import type {} from '@deepseek-ai/dsh-agent';
 import { appendPluginRecord, type Session, type SessionId } from '@deepseek-ai/dsh-session';
 import { defineTool, type ToolDefinition } from '@deepseek-ai/dsh-tools';
-import { EXPERT_ROLES, expertDelegation, parseExpertRouting } from './delegation.js';
+import { DelegationError, EXPERT_ROLES, expertDelegation, parseExpertRouting } from './delegation.js';
 import { normalizeExpertRole, roleAccess, roleFromExpertLabel } from './role-identity.js';
 import { prependRoleManual } from './role-manuals.js';
 import { ToolCallId } from '@deepseek-ai/dsh-llm';
@@ -19,6 +19,7 @@ import type { DelegateAssignment } from './delegate-assignment.js';
 import { activeGoalInLineage } from './recovery-policy.js';
 import { retryPolicy, modelFallbacks, type FallbackPolicy, type PolicyIdentity, type SessionPolicy } from './fallback-policy.js';
 import { cleanEvalSelection } from './eval-clean-policy.js';
+import type { ResolvedRoleTier } from './model-routing.js';
 export const POLICY_INHERITED_EVENT = 'plugin:vsp/policy-inherited' as const;
 export const POLICY_SETTINGS_EVENT = 'plugin:vsp/policy-settings' as const;
 export interface PolicySettings extends SessionPolicy { identity?: PolicyIdentity; resetSticky?: boolean; members?: Record<string, SessionPolicy> }
@@ -293,7 +294,7 @@ export function registerPolicySessionTool(ctx: Context, getConfig: () => Fallbac
 }
 
 /** Add role identity without bypassing the parent's native delegation tool, preset policy or preflight. */
-export function registerExpertDelegationTool(ctx: Context, getRouting: () => unknown, getToolName: () => string = () => 'subagent', access?: PolicyToolAccess, getManualDir: () => string | undefined = () => undefined): void {
+export function registerExpertDelegationTool(ctx: Context, getRouting: () => unknown, getToolName: () => string = () => 'subagent', access?: PolicyToolAccess, getManualDir: () => string | undefined = () => undefined, resolveRole?: (role: string) => ResolvedRoleTier | undefined): void {
   ctx.inject(['tools', 'subagents'], scope => {
     const events = scope as unknown as { on?(name: string, callback: (event: { agent: { session: PolicySession } }) => unknown): unknown };
     events.on?.('agent/created', async ({ agent }) => {
@@ -306,7 +307,18 @@ export function registerExpertDelegationTool(ctx: Context, getRouting: () => unk
     const tools = scope.get('tools') as unknown as {
       register(tool: ToolDefinition): unknown;
       get(name: string, agent: unknown): ToolDefinition | undefined;
-      execute(spec: { name: string; arguments: unknown; agent: unknown; signal: AbortSignal; callId: unknown; rootCallId?: unknown; parent?: unknown }): Promise<{ isError?: boolean; value?: unknown; content?: unknown }>;
+      execute(input: {
+        calls: readonly { type: 'tool-call'; id: ReturnType<typeof ToolCallId>; name: string; arguments: string }[];
+        agent?: unknown;
+        signal: AbortSignal;
+      }): Promise<{
+        results: readonly {
+          callId: unknown;
+          result: { isError?: boolean; value?: unknown; content?: unknown; additionalContexts?: readonly unknown[]; concludesTurn?: boolean };
+        }[];
+        additionalContexts?: readonly unknown[];
+        concluded?: boolean;
+      }>;
     };
     const tool = defineTool({
       name: 'delegate_expert',
@@ -325,8 +337,13 @@ export function registerExpertDelegationTool(ctx: Context, getRouting: () => unk
       output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
       async execute(args, exec) {
         if (!exec.agent) throw new Error('Expert delegation requires a parent agent.');
-        const recommended = expertDelegation(parseExpertRouting(getRouting()), args.role);
-        const taskPolicy: SessionPolicy = { ...roleRoutePolicy(recommended.route), ...taskPolicyFromArgs(args) };
+        const role = normalizeExpertRole(args.role);
+        if (!role) throw new DelegationError('delegationInvalidInput');
+        const configured = resolveRole?.(role);
+        if (resolveRole && !configured) throw new DelegationError('delegationSourceMissing');
+        const recommended = configured?.mode === 'inheritParent' ? undefined : expertDelegation(parseExpertRouting(getRouting()), role).route;
+        const identity = { role, source: 'delegation' as const };
+        const taskPolicy: SessionPolicy = { ...roleRoutePolicy(recommended), ...taskPolicyFromArgs(args) };
         if ((args.provider === undefined) !== (args.model === undefined)) throw new Error('Child provider and model must be supplied together.');
         if (args.provider === '' || args.model === '' || args.reasoning_effort === '') throw new Error('Child route and effort overrides must be nonempty.');
         if (args.provider !== undefined && args.model !== undefined) {
@@ -342,16 +359,16 @@ export function registerExpertDelegationTool(ctx: Context, getRouting: () => unk
           const child = { id: 'pending-delegation', header: { origin: 'subagent', parentSession: exec.agent.session.id } };
           await (args.provider !== undefined && access.validateExact ? access.validateExact(child, taskPolicy.routes) : access.validate(child, taskPolicy.routes));
         }
-        const changed = args.provider !== undefined && (args.provider !== recommended.route.provider || args.model !== recommended.route.model);
-        const route = { provider: args.provider ?? recommended.route.provider, model: args.model ?? recommended.route.model, effort: args.reasoning_effort ?? (changed ? null : recommended.route.effort) };
-        const dispatchRoute = args.provider !== undefined ? route : access?.nativeRoute?.(exec.agent.session as PolicySession, route) ?? route;
-        const identity = recommended.identity;
+        const route = args.provider !== undefined && args.model !== undefined ? { provider: args.provider, model: args.model } : recommended;
+        const changed = args.provider !== undefined && (args.provider !== recommended?.provider || args.model !== recommended?.model);
+        const effort = args.reasoning_effort ?? (changed ? null : recommended?.effort ?? null);
+        const dispatchRoute = route && args.provider === undefined ? access?.nativeRoute?.(exec.agent.session as PolicySession, route) ?? route : route;
         const toolName = getToolName();
         if (toolName === 'delegate_expert') throw new Error('Expert delegation must target a native subagent tool, not itself.');
         const native = tools.get(toolName, exec.agent);
         if (!native) throw new Error('The parent native subagent tool is unavailable or restricted.');
         const properties = object(object(native.parameters).properties);
-        const readOnly = roleAccess(identity.role) === 'read';
+        const readOnly = roleAccess(identity.role, configured?.access) === 'read';
         if (readOnly && args.agent_preset !== undefined && args.agent_preset !== 'subagent-readonly') throw new Error('Read-only roles require agent_preset: subagent-readonly; a conflicting preset is refused.');
         const preset = readOnly ? 'subagent-readonly' : args.agent_preset;
         // Native tool-subagent omits this property entirely when model-selectable preset choices are disabled.
@@ -363,15 +380,29 @@ export function registerExpertDelegationTool(ctx: Context, getRouting: () => unk
         // This exact opaque label is a reservation key, not a model/title-derived role guess.
         const label = `${args.description} [${identity.role}:${randomUUID()}]`;
         const reservation = prepareLabelIdentity(exec.agent.session.id, label, { ...taskPolicy, identity });
+        const subagentArgs = {
+          description: label,
+          prompt: prependRoleManual(args.prompt, identity.role, getManualDir()),
+          ...(dispatchRoute === undefined ? {} : { provider: dispatchRoute.provider, model: dispatchRoute.model }),
+          ...(args.cwd === undefined ? {} : { cwd: args.cwd }),
+          ...(preset === undefined ? {} : { agent_preset: preset }),
+          ...(effort === null ? {} : { reasoning_effort: effort }),
+        };
         try {
-          const result = await tools.execute({ name: toolName, callId: ToolCallId(`vsp-expert-${randomUUID()}`), rootCallId: exec.rootCallId, parent: exec.token,
-            agent: exec.agent, signal: exec.signal,
-            arguments: { description: label, prompt: prependRoleManual(args.prompt, identity.role, getManualDir()), provider: dispatchRoute.provider, model: dispatchRoute.model,
-              ...(args.cwd === undefined ? {} : { cwd: args.cwd }),
-              ...(preset === undefined ? {} : { agent_preset: preset }),
-              ...(route.effort === null ? {} : { reasoning_effort: route.effort }) },
+          const callId = ToolCallId(`vsp-expert-${randomUUID()}`);
+          const batch = await tools.execute({
+            calls: [{ type: 'tool-call', id: callId, name: toolName, arguments: JSON.stringify(subagentArgs) }],
+            agent: exec.agent,
+            signal: exec.signal,
           });
-          if (result.isError) throw new Error(ROUTE_FAILURE_MESSAGE);
+          const result = batch?.results?.[0]?.result;
+          for (const context of batch?.additionalContexts ?? result?.additionalContexts ?? []) {
+            (exec as unknown as { deferContext?(ctx: unknown): void }).deferContext?.(context);
+          }
+          if (batch?.concluded || result?.concludesTurn) {
+            (exec as unknown as { concludeTurn?(): void }).concludeTurn?.();
+          }
+          if (!result || result.isError) throw new Error(ROUTE_FAILURE_MESSAGE);
           const value = typeof result.value === 'string' ? object(JSON.parse(result.value)) : object(result.value);
           if (typeof value.subagentId !== 'string' || !value.subagentId) throw new Error('Native delegation returned no child session id.');
           reservation.bind(value.subagentId);

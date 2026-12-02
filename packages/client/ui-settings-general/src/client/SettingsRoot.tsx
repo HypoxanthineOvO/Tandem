@@ -30,6 +30,9 @@ const RECOVERY_CONFIRMATION_MS = 2_000
 /** Minimum visible time for the connecting pill; shorter attempts read as flicker. */
 const CONNECTING_MIN_VISIBLE_MS = 800
 
+/** Hash route prefix targeting a specific Settings section from in-app links. */
+const SETTINGS_HASH_PREFIX = '#/settings/'
+
 /** Nav glyph by section id; unknown ids fall back to the settings gear. */
 function navIcon(id: string) {
   if (id === 'account') return <IconUserOutlineMedium size={16} />
@@ -167,6 +170,25 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
     onboardingStepSeen.current = onboardingStep
     if (appeared && open) close()
   }, [onboardingStep, open, close])
+
+  useEffect(() => {
+    const openFromHash = (): void => {
+      const hash = window.location.hash
+      if (!hash.startsWith(SETTINGS_HASH_PREFIX)) return
+      let sectionId = ''
+      try {
+        sectionId = decodeURIComponent(hash.slice(SETTINGS_HASH_PREFIX.length).split(/[?#]/, 1)[0] ?? '')
+      } catch {
+        return
+      }
+      if (!sectionId) return
+      openSection(sectionId)
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+    }
+    openFromHash()
+    window.addEventListener('hashchange', openFromHash)
+    return () => { window.removeEventListener('hashchange', openFromHash) }
+  }, [openSection])
 
   useLayoutEffect(() => {
     const previous = previousConnectionState.current

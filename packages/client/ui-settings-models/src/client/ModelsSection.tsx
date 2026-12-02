@@ -31,7 +31,9 @@ import type { LlmNativeAuth, SettingsNamespaceView } from '@deepseek-ai/dsh-api-
 // Type-only: pulls this package's SlotMap merge (the two Models child slots).
 import type {} from './slot-contract.ts'
 import { CustomProviderCard } from './CustomProviderCard.tsx'
-import { deriveKeyRef, PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices } from './store.ts'
+import {
+  deriveKeyRef, orderAddableProviders, PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices,
+} from './store.ts'
 import type { ModelsSettingsStore, ProviderRow } from './store.ts'
 import type { ModelsOperations } from './operations.ts'
 import type { SettingsSchemaOperations } from './schema-operations.ts'
@@ -232,6 +234,13 @@ function targetOf(row: ProviderRow): EditorTarget {
   }
 }
 
+/** The catalog select's options for one group of adoptable rows. */
+function catalogOptions(rows: readonly AddableRow[]): ReactNode[] {
+  return rows.map(({ row }) => (
+    <option key={row.entry.provider} value={row.entry.provider}>{row.entry.displayName}</option>
+  ))
+}
+
 /** Stable visible and accessible identity for one provider target. */
 export function providerTargetLabel(target: ProviderIdentity): string {
   return target.provider === target.displayName
@@ -385,6 +394,9 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
     const namespace = state.namespaces.get(row.entry.settingsNs)
     return namespace === undefined || row.configured ? [] : [{ row, namespace }]
   })
+  // The catalog select lists the pinned vendors first, then every other route by name.
+  const addableGroups = orderAddableProviders(addable, item => item.row.entry)
+  const orderedAddable = [...addableGroups.popular, ...addableGroups.all]
   // Hand-declared routes live in the pi-ai namespace, which is also the only
   // one whose schema names the protocols one may speak; without it mounted
   // there is nothing to declare and the mode is not offered.
@@ -414,7 +426,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
     if (!addOpen || !catalogOffered) return undefined
     const kept = editing === undefined ? undefined : state.namespaces.get(editing.settingsNs)
     if (editing !== undefined && kept !== undefined) return { target: editing, namespace: kept }
-    const first = addable[0]
+    const first = orderedAddable[0]
     return first === undefined ? undefined : { target: targetOf(first.row), namespace: first.namespace }
   })()
   // The draft's directory row, for the card extension seat. A refresh can drop
@@ -656,9 +668,14 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                           setEditing(targetOf(picked.row))
                         }}
                       >
-                        {addable.map(({ row }) => (
-                          <option key={row.entry.provider} value={row.entry.provider}>{row.entry.displayName}</option>
-                        ))}
+                        {addableGroups.popular.length > 0 && addableGroups.all.length > 0
+                          ? (
+                            <>
+                              <optgroup label={t('catalogPopular')}>{catalogOptions(addableGroups.popular)}</optgroup>
+                              <optgroup label={t('catalogAll')}>{catalogOptions(addableGroups.all)}</optgroup>
+                            </>
+                          )
+                          : catalogOptions(orderedAddable)}
                       </select>
                     </div>
                     {addRow === undefined
@@ -727,7 +744,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   disabled={!state.writable || state.status !== 'ready' || (!catalogEnabled && !customEnabled)}
                   onClick={() => {
                     if (controller.store.getSnapshot().status !== 'ready') return
-                    const first = addable[0]
+                    const first = orderedAddable[0]
                     const initial: AddMode = catalogEnabled ? 'catalog' : 'custom'
                     setSavedTarget(undefined)
                     setEditing(first === undefined ? undefined : targetOf(first.row))

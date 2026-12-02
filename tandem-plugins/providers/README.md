@@ -20,7 +20,7 @@ For example, with the native `llm-pi-ai` adapter enabled:
     model: gpt-5.4
 ```
 
-Set credential references through the host's credential service or environment. The bundled expert routes are recommendations. Use **Settings → Models → Subagents** or set `expertRouting` to assign roles to the provider and models you have enabled.
+Set credential references through the host's credential service or environment. Expert roles and Manager inherit the parent session's selected provider, model, and reasoning effort when `expertRouting` is absent. In v4 configuration, set `mode: inheritParent` on individual roles to keep this behavior, or set `defaultTier` and `tiers` for explicit routes. Built-in read-only roles use the read-only preset when they inherit.
 
 ## Add a compatible relay
 
@@ -70,6 +70,8 @@ relayUsage:
 ```
 
 `statusPath`, `tokenPath`, and `unlimitedField` can also be overridden. Use `providerAccess` version 1 with a `newapi-balance` connector for explicit account/token scopes, custom credential headers, and network profiles. The connector uses the same field names in `parserOptions` and explicitly lists each GET endpoint in `query`. `billingMultiplier` is optional and separate from currency conversion. A legacy manual USD balance estimate uses `initialBalanceUSD`, `billingBaselineUsedUSD`, and `billingKeyFingerprint` scoped to one model key.
+
+Provider cards can read and save a New API or CPA binding through `vsp-providers.providerBindingRead` and `vsp-providers.providerBindingSave`. Save with the revision returned by read to detect concurrent profile edits. Higher profile layers can lock the binding fields. New API quota uses HTTPS or loopback HTTP. The Host stores management keys through its credential service and reports their configured status. A configured CPA snapshot path applies to the Host capacity plan.
 
 ## Add a CPA gateway
 

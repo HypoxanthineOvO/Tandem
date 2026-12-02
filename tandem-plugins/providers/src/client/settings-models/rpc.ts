@@ -8,7 +8,7 @@
  * repeats the original request.
  */
 import type { QuotaCardView } from '../../quota-types.js';
-import type { ConsoleV3Patch, ConsoleV3Result, ConsoleV3View, ModelRouting } from '../../console-v3-contract.js';
+import type { ConsoleV3Patch, ConsoleV3Result, ConsoleV3View, ModelRouting, ProviderBindingPatch, ProviderBindingView } from '../../console-v3-contract.js';
 
 /** Connection RPC face (envelope `{ ok, value, error }`). */
 export interface ModelsRpc {
@@ -31,6 +31,8 @@ export class ModelsError extends Error {
 export interface AccountStatus {
   id?: string; provider: string; label?: string; method: 'oauth' | 'api-key' | 'external';
   connected: boolean; connectionState?: 'configured' | 'unconfigured' | 'unknown'; configured?: boolean; baseURL?: string;
+  /** A local CLI sign-in can be reused for this account. */
+  localAvailable?: boolean;
   login?: { id: string; state: string; notice?: { message: string; url?: string; code?: string }; prompt?: { kind: string; message: string; options?: { id: string; label: string }[] } };
 }
 
@@ -89,9 +91,24 @@ export async function readSourceAccounts(rpc: ModelsRpc, sourceId: string): Prom
   return value.ok === false ? undefined : value;
 }
 
-/** One VSP account action (`login`, `answer`, `cancel`, `setKey`, `logout`). */
-export function accountAction(rpc: ModelsRpc, operation: 'login' | 'answer' | 'cancel' | 'setKey' | 'logout', account: AccountStatus, value?: string): Promise<unknown> {
+/** One VSP account action (`login`, `answer`, `cancel`, `setKey`, `logout`, `reuse`, `catalog`). */
+export function accountAction(rpc: ModelsRpc, operation: 'login' | 'answer' | 'cancel' | 'setKey' | 'logout' | 'reuse' | 'catalog', account: AccountStatus, value?: string): Promise<unknown> {
   return call(rpc, `vsp-providers.${operation}`, { provider: account.provider, accountId: account.id, attempt: account.login?.id, value });
+}
+
+/** Read one provider's quota binding with the profile revision for a later save. */
+export function readBinding(rpc: ModelsRpc, providerId: string): Promise<ProviderBindingView> {
+  return call<ProviderBindingView>(rpc, 'vsp-providers.providerBindingRead', { providerId });
+}
+
+/**
+ * Replace one provider's quota binding.
+ * @param rpc - connection RPC face.
+ * @param patch - the full binding with the revision it was read at.
+ * @returns the binding read back after the write; failures carry a `PROVIDER_BINDING_*` code.
+ */
+export function saveBinding(rpc: ModelsRpc, patch: ProviderBindingPatch): Promise<ProviderBindingView> {
+  return call<ProviderBindingView>(rpc, 'vsp-providers.providerBindingSave', patch);
 }
 
 // ---- network (X-NT-001) -----------------------------------------------------
@@ -108,7 +125,7 @@ export interface NetworkView {
   state: string;
   networkRevision?: number;
   providerNetwork: Record<string, { configuredNetwork: NetworkBinding; effectiveNetwork: NetworkBinding }>;
-  proxyGroups: Array<{ groupId: string; memberIds: string[]; connectTimeoutMs: number }>;
+  proxyGroups: Array<{ groupId: string; memberIds: string[]; connectTimeoutMs: number; origins?: string[] }>;
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {
@@ -131,8 +148,26 @@ export async function readNetwork(remote: SettingsRemote): Promise<NetworkView |
   };
 }
 
-/** The user's choice in the network control. */
-export type NetworkChoice = { mode: 'inherit' } | { mode: 'direct' } | { mode: 'port'; port: number; origin: string } | { mode: 'group'; groupId: string };
+/**
+ * Read the inference endpoint a provider profile has saved.
+ * @param remote - native Settings remote.
+ * @param ns - Settings namespace of the provider's adapter.
+ * @param path - path of the provider profile inside that namespace; empty for a namespace-level profile.
+ * @returns the saved `baseURL`, or undefined when the profile sets none or the namespace is absent.
+ */
+export async function readProviderBaseURL(remote: SettingsRemote, ns: string, path: readonly string[]): Promise<string | undefined> {
+  const response = await remote.describe();
+  if (!response.ok) throw new ModelsError(response.error.code ?? 'SETTINGS_UNAVAILABLE', response.error.message);
+  const row = response.value.namespaces.find(entry => entry.ns === ns);
+  const profile = record(path.reduce<unknown>((value, key) => record(value)?.[key], row?.value));
+  return typeof profile?.baseURL === 'string' && profile.baseURL.trim() !== '' ? profile.baseURL.trim() : undefined;
+}
+
+/**
+ * The user's choice in the network control. A port choice carries every origin the provider's own proxy group
+ * must admit: the saved inference endpoint, plus a separate usage-query endpoint bound to the provider.
+ */
+export type NetworkChoice = { mode: 'inherit' } | { mode: 'direct' } | { mode: 'port'; port: number; origins: readonly string[] } | { mode: 'group'; groupId: string };
 
 /**
  * Write one provider's network: one CAS mutation that bumps the network
@@ -140,24 +175,25 @@ export type NetworkChoice = { mode: 'inherit' } | { mode: 'direct' } | { mode: '
  * @param remote - native Settings remote.
  * @param view - projection the edit was based on.
  * @param providerId - provider whose binding changes.
- * @param choice - selected mode.
+ * @param choice - selected mode; a port choice needs at least one origin.
  */
 export async function writeNetwork(remote: SettingsRemote, view: NetworkView, providerId: string, choice: NetworkChoice): Promise<void> {
   const groupId = `provider:${providerId}`;
   const binding = choice.mode === 'port' ? { mode: 'group', groupId, proxyPort: choice.port } : choice.mode === 'group' ? { mode: 'group', groupId: choice.groupId } : { mode: choice.mode };
+  const group = choice.mode === 'port'
+    ? { origins: [...new Set(choice.origins)], connectTimeoutMs: 30_000, members: [{ id: 'primary', proxyUrl: `http://127.0.0.1:${choice.port}` }] }
+    : undefined;
   const ops: Array<{ op: 'set' | 'unset'; path: string[]; value?: unknown }> = [];
   if (view.networkRevision === undefined) {
     ops.push({ op: 'set', path: ['network'], value: {
       revision: 1,
       providerNetwork: { [providerId]: binding },
-      proxyGroups: choice.mode === 'port' ? { [groupId]: { origins: [choice.origin], connectTimeoutMs: 30_000, members: [{ id: 'primary', proxyUrl: `http://127.0.0.1:${choice.port}` }] } } : {},
+      proxyGroups: group ? { [groupId]: group } : {},
     } });
   } else {
     ops.push({ op: 'set', path: ['network', 'revision'], value: view.networkRevision + 1 });
     ops.push({ op: 'set', path: ['network', 'providerNetwork', providerId], value: binding });
-    if (choice.mode === 'port') {
-      ops.push({ op: 'set', path: ['network', 'proxyGroups', groupId], value: { origins: [choice.origin], connectTimeoutMs: 30_000, members: [{ id: 'primary', proxyUrl: `http://127.0.0.1:${choice.port}` }] } });
-    }
+    if (group) ops.push({ op: 'set', path: ['network', 'proxyGroups', groupId], value: group });
   }
   const response = await remote.mutate(NETWORK_NS, ops, view.revision);
   if (!response.ok) {
@@ -179,7 +215,11 @@ export function networkApplied(view: NetworkView | undefined, providerId: string
   if (view === undefined) return false;
   const configured = view.providerNetwork[providerId]?.configuredNetwork;
   if (configured === undefined) return choice.mode === 'inherit';
-  if (choice.mode === 'port') return configured.mode === 'group' && configured.proxyPort === choice.port;
+  if (choice.mode === 'port') {
+    // Projections that list group origins must admit every written origin; older ones confirm the port only.
+    const origins = view.proxyGroups.find(group => group.groupId === `provider:${providerId}`)?.origins;
+    return configured.mode === 'group' && configured.proxyPort === choice.port && (origins === undefined || choice.origins.every(origin => origins.includes(origin)));
+  }
   if (choice.mode === 'group') return configured.mode === 'group' && configured.groupId === choice.groupId;
   return configured.mode === choice.mode;
 }

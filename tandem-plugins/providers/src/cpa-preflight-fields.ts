@@ -100,7 +100,7 @@ export function pickCpaPreflightFields(value: unknown): Record<string, unknown> 
         if (canonical) {
           const down = row.onAllSourcesDown;
           if (!record(down)) throw new Error('INVALID_PREFLIGHT_FIELD');
-          roles[role] = { ...scalars(row, routing.version === 4 ? ['access'] : ['model', 'effort', 'access']), ...(routing.version === 4 ? tierRoutes(row) : {}), label: '', description: '', onAllSourcesDown: {
+          roles[role] = { ...scalars(row, routing.version === 4 ? ['access', 'mode'] : ['model', 'effort', 'access']), ...(routing.version === 4 && row.mode !== 'inheritParent' ? tierRoutes(row) : {}), label: '', description: '', onAllSourcesDown: {
             ...scalars(down, ['mode', 'returnAfterMinutes']), ...(down.models === undefined ? {} : { models: strings(down.models) }),
           } };
           continue;

@@ -1,4 +1,4 @@
-import { resolveModelRouting, projectExpertRouting, addCatalogModels } from './model-routing.js';
+import { resolveModelRouting, addCatalogModels } from './model-routing.js';
 import { configureExpertRoles } from './role-identity.js';
 import { externalRouteCatalog } from './external-routes.js';
 import { DEFAULT_EXPERT_ROUTING } from './delegation.js';
@@ -160,7 +160,7 @@ export function getExpertRoutingGuide(ctx: Context, namespace = 'vsp-providers')
     const resolution = resolveModelRouting(raw, valueOf(effective.modelRouting), object(valueOf(effective.fallbackPolicy)), () => raw ? parseExpertRouting(raw) : structuredClone(DEFAULT_EXPERT_ROUTING));
     addCatalogModels(resolution, externalRouteCatalog(ctx, Array.isArray(providers) ? providers : []));
     configureExpertRoles(resolution.expertRouting.roles);
-    return expertRoutingGuide(projectExpertRouting(resolution), object(valueOf(effective.fallbackPolicy)), typeof valueOf(effective.roleManualDir) === 'string' ? valueOf(effective.roleManualDir) as string : undefined, valueOf(effective.delegateTool) === true, new Set(Array.isArray(providers) ? providers.filter((value): value is string => typeof value === 'string') : []));
+    return expertRoutingGuide(resolution.expertRouting, object(valueOf(effective.fallbackPolicy)), typeof valueOf(effective.roleManualDir) === 'string' ? valueOf(effective.roleManualDir) as string : undefined, valueOf(effective.delegateTool) === true, new Set(Array.isArray(providers) ? providers.filter((value): value is string => typeof value === 'string') : []));
   } catch (error) { if (error instanceof DelegationError) throw error; throw new DelegationError('delegationUnavailable'); }
 }
 
@@ -168,6 +168,8 @@ export interface HostDelegationController extends DelegationController {
   getGuide(): string;
   /** False while a save is applying or the namespaces are inconsistent; the guide text is then transient. */
   guideReady(): boolean;
+  /** Returns paths owned by configuration layers above the profile. */
+  blockedSourcePaths(): string[][];
 }
 export function createDelegationController(ctx: Context, options: DelegationHostOptions = {}): HostDelegationController {
   const syncTeams = options.syncTeams !== false;
@@ -184,13 +186,16 @@ export function createDelegationController(ctx: Context, options: DelegationHost
   const catalogTtlMs = options.catalogCacheMs ?? 30_000;
   let catalogCache: { at: number; value: DelegationCatalog } | undefined;
   let catalogInFlight: Promise<DelegationCatalog> | undefined;
-  // Live provider additions (Settings volatile updates, adapter reloads) must reach the next
-  // delegation catalog read immediately; the TTL alone would hide new pairs for up to 30s.
+  // Live provider additions (Settings volatile updates, adapter reloads, credential saves)
+  // must reach the next delegation catalog read immediately; the TTL alone would hide new pairs for up to 30s.
   ctx.effect(() => {
     const clear = () => { catalogCache = undefined }
     const disposeVolatile = ctx.on('loader/volatile-update', clear)
     const disposeAdapters = ctx.on('llm/adapters-updated', clear)
-    return () => { disposeVolatile(); disposeAdapters() }
+    const rawEvents = ctx as unknown as { on(event: string, listener: () => void): () => void };
+    const disposeCredRecord = rawEvents.on('credentials/record-updated', clear)
+    const disposeCredRef = rawEvents.on('credentials/reference-updated', clear)
+    return () => { disposeVolatile(); disposeAdapters(); disposeCredRecord(); disposeCredRef(); }
   }, 'VSP: delegation catalog follows live provider changes');
   const catalog = (signal?: AbortSignal, request?: { fresh?: boolean }): Promise<DelegationCatalog> => {
     if (!request?.fresh && catalogCache && Date.now() - catalogCache.at < catalogTtlMs) return Promise.resolve(catalogCache.value);
@@ -379,5 +384,6 @@ export function createDelegationController(ctx: Context, options: DelegationHost
     return getExpertRoutingGuide(ctx, sourceNs);
   };
   controller.guideReady = () => state === 'ready';
+  controller.blockedSourcePaths = () => shadowedPaths(higherPatchesSync(), sourceNs);
   return controller;
 }
