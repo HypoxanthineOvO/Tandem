@@ -3,26 +3,29 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/guide/providers.md
 /configure-models:
-  en: 04df64d2b12667af
-  zh: 139845fc017a6188
-/configure-models/configure-deepseek:
-  en: 2dbcf2b118d86e56
-  zh: 5cdc728de0ff3e42
-/configure-models/add-a-third-party-provider:
-  en: 1043fe672fc51d1a
-  zh: fdf7974f32be6096
+  en: 2c27026d3b5d571f
+  zh: ac7b0bd5755c25c7
+/configure-models/add-a-built-in-or-popular-provider:
+  en: 915827800f6c942f
+  zh: 830e3e0f269a1465
 /configure-models/add-a-custom-model-api:
   en: 1f55d7d94cbfbd80
   zh: 94e5a8bc7625d760
 /configure-models/add-a-custom-model-api/discover-models:
   en: e0caf0279fcf62c9
   zh: 88f9265d298762c7
-/configure-models/select-a-model:
-  en: e92ca9bb46f87505
-  zh: f392a3c5ad1fea89
+/configure-models/per-source-proxy-and-quota-bindings:
+  en: db9f4bf9ea9ded58
+  zh: a2bc2fa276795cdc
+/configure-models/select-a-model-and-configure-subagents:
+  en: 713ec103e721c19d
+  zh: f09928140da26a7e
+/configure-models/track-balances-success-rates-and-catalogs-on-status:
+  en: 305f2914e163d875
+  zh: 2da6439bea770596
 /configure-models/advanced-configuration:
-  en: 217be2655684ec9f
-  zh: 50bb9ce264c545f3
+  en: eff191623fb9ad16
+  zh: 96571199e88c22fb
 /configure-models/advanced-configuration/image-input:
   en: ba16bcbc9cbeb53e
   zh: 4d7e45b740d17a7b

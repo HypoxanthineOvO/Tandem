@@ -2,21 +2,13 @@
 
 English | [中文](providers.zh.md)
 
-This guide assumes you started the Web UI through the [root README](../../../README.en.md#run). Model changes take effect on the next request without restarting the server.
+This guide assumes you started the Tandem Web UI through the [root README](../../../README.en.md#run). Model and routing changes take effect on the next request without restarting the server.
 
-## Configure DeepSeek
+## Add a built-in or popular provider
 
-Open **Settings → Models**. The DeepSeek API card exposes one API-key field; enter the key and save it.
+Open **Settings › Models** and click **Add model provider**, which opens on **Third-party model provider** by default. Popular providers—such as `OpenAI`, `Anthropic`, `Google`, `OpenCode Go`, `DeepSeek`, Zhipu GLM, MiniMax, and Kimi—appear first, followed by the full built-in catalog; pick a provider, enter its API key, and save so the catalog can supply its endpoint, protocol, and model list automatically.
 
-![The Models page: the DeepSeek card, with Add model provider below it](providers-models-page.png)
-
-Keys are write-only. The page receives a redacted descriptor after saving, never the literal secret. The key is stored in `$DSH_HOME/.credentials.yaml`, while settings retain only its credential reference.
-
-With a key saved and the default endpoint, DeepSeek's models follow the list the DeepSeek API publishes. The list loads when the models are first needed, refreshes in the background about every ten minutes while they are in use, and falls back to the built-in models when it cannot load. Editing **Models** keeps your own list instead and stops following the published one; **Restore defaults** follows it again and reloads it. While the published list is in use, the card shows the built-in models, so a newly published model appears only in the model picker. The [API-key provider reference](../../../packages/llm/llm-deepseek-api-key/README.md) owns the listing, fallback, and gating rules.
-
-## Add a third-party provider
-
-Choose **Add model provider**. The card opens on **Third-party model provider**: pick a provider dsh ships with — the list shows provider ids such as `anthropic`, `openai`, `moonshotai` for Kimi, or `zai` for GLM — enter its API key, and save. The installed catalog supplies the endpoint, protocol, and model list.
+Keys are write-only. The page receives a redacted descriptor after saving, never the literal secret. The key is stored in `$DSH_HOME/.credentials.yaml` (`$TANDEM_HOME/.credentials.yaml` when launched via `./start.sh`), while settings retain only its credential reference. With a DeepSeek API key and the default endpoint, models follow the published DeepSeek API list and refresh in the background during use, falling back to built-in models if unavailable; editing **Models** switches to your own list, and **Restore defaults** follows the published list again (see the [API-key provider reference](../../../packages/llm/llm-deepseek-api-key/README.md)).
 
 The authentication **?** explains saved-credential priority and environment fallbacks. Leave the key blank to use a saved credential or try the listed environment variables. A green hint identifies a detected environment variable. A yellow hint means no credential variable was detected; enter an API key or configure the listed variable. An unconfirmed hint means the status read failed. Detection does not validate the credential or test the connection. Provider-managed credential files, including AWS profiles and Google application-default credentials, are outside this check. Providers without native key authentication, such as `openai-codex`, show no key field unless the profile explicitly names a credential reference.
 
@@ -38,22 +30,35 @@ Under **Models**, choose **Fetch available models** to ask the endpoint which mo
 
 Discovery reads the listing formats common gateways publish, but not every endpoint answers in one of them, so treat it as a convenience rather than a guarantee: when it fails or lists nothing, add the model ids by hand and they work just the same. A built-in provider is always answered from the installed catalog, even when its base URL points at a gateway, so fetch through a custom provider to see what the gateway really serves.
 
-## Select a model
+## Per-source proxy and quota bindings
 
-Configured providers appear in the model picker. Selecting a model also makes it the default for new sessions. A session that has already sent a request retains the model recorded in its own log.
+On every saved provider card in **Settings › Models**, expand **Network proxy · balance and catalog** to configure network routing and usage bindings for that source alone.
 
-To change a provider’s model order, edit it in **Settings → Models** and drag a folded model row; fold an unfolded model before dragging it. Reordering needs a mouse. **Apply** keeps the order; **Cancel** discards it. The model picker follows the saved order within that provider.
+- **Network proxy**: Choose **Global** (inherit the host default), **Direct**, **Port** (creates a per-provider proxy group), or an existing **Proxy group**.
+- **Usage and gateway binding**: Choose **None (no quota query)**, **New API relay**, or **CPA pool**. For a New API relay with a Base URL, inference-key token quota works without admin credentials, while supplying **Management user ID** and **Management API key** (plus an optional billing multiplier) reads account balance. For a CPA pool, provide comma- or newline-separated **Route accounts** and an optional capacity snapshot path.
 
-If a saved default names a provider that was deleted, the composer displays **Select model** and blocks input until another model is selected.
+At the bottom of **Settings › Models**, you can also open **Quota alert settings** or jump straight to **View balances and success rates on the Status page →**.
+
+## Select a model and configure subagents
+
+Configured providers appear in the composer’s model picker, and selecting a model makes it the default for new sessions. To reorder models within a provider, edit it in **Settings › Models** and drag a folded model row, then click **Apply**. If a saved default names a deleted provider, the composer displays **Select model** until another model is chosen.
+
+Once any single provider is configured, multi-agent delegation works out of the box: in **Settings › Subagents**, every role and the Manager default to **Inherit main conversation model**. To route specific roles differently, switch them to **Custom tiers** (**Fast**, **Standard**, **Hard**, plus **When all sources are down** policy), or use **Reset all to inherit** at any time to restore inheritance.
+
+## Track balances, success rates, and catalogs on Status
+
+Open **Status** in the left sidebar for three views: **Quota** (remaining quota windows, account/token balances, reset timers, and pin/configured filtering), **Success rate** (1-hour and 24-hour dispatched success rates, request counts, p50 latency, and per-attempt traces), and **Models** (searchable catalog across configured sources, filterable by vendor and source type).
+
+When you pick a specific source on **Status › Models**, you can run **Pull list from source**, **Check for new versions**, **Edit models** (add, rename, remove, or hide entries), or **Clear…**. Upstream syncs and clears show a change preview before applying.
 
 ## Advanced configuration
 
 The generated [plugin configuration catalog](../../config-catalog.md) lists every supported field and default for every plugin; [`dsh-llm-pi-ai`](../../config-catalog.md#deepseek-aidsh-llm-pi-ai) is the provider section this page configures. The [`dsh-llm-pi-ai`](../../../packages/llm/llm-pi-ai/README.md) and [`dsh-llm-deepseek`](../../../packages/llm/llm-deepseek/README.md) references own direct `cordis.patch.yml` configuration, catalog resolution, reasoning controls, credentials, and adapter errors.
 
 ::: tip Additional settings
-The Models page exposes the API key, display name, base URL, API protocol, and each model's id, display name, context window, max output tokens, and input types, plus the reasoning levels of a model on a built-in or custom model API provider. Configure request-compatibility switches, headers, timeouts, and retry policy in `$DSH_HOME/profiles/<profile>/cordis.patch.yml`, the same document the page writes. Edit it directly, or, when the browser runs on the same machine as the server, open it with **Open configuration file** in the Settings header; the adapters re-read it on the next request, so nothing needs a restart. The subsections below cover the fields most gateways need.
+The Models page exposes the API key, display name, base URL, API protocol, and each model's id, display name, context window, max output tokens, and input types, plus the reasoning levels of a model on a built-in or custom model API provider. Configure request-compatibility switches, headers, timeouts, and retry policy in `$DSH_HOME/profiles/<profile>/cordis.patch.yml` (when launched via `./start.sh`, this is `${TANDEM_HOME:-$HOME/.local/share/tandem}/profiles/web/cordis.patch.yml`), the same document the page writes. Edit it directly, or, when the browser runs on the same machine as the server, open it with **Open configuration file** in the Settings header; the adapters re-read it on the next request, so nothing needs a restart. The subsections below cover the fields most gateways need.
 
-For the standard Web UI launch with `dsh web`, `<profile>` is `web`, so the path is `$DSH_HOME/profiles/web/cordis.patch.yml`. If you launch a custom profile, use the name selected at startup instead.
+If you launch a custom profile via `dsh web`, replace `<profile>` with the profile name you selected at startup.
 :::
 
 ### Image input

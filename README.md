@@ -4,23 +4,47 @@
 
 [English](README.en.md) | 中文
 
-Tandem 是基于 DeepSeek Harness `dsh-v0.2.3-alpha.3` 的 agent harness（智能体框架）。在 Web 界面中，你可以管理工作区和会话、为不同角色配置模型，以及浏览工作区文件。构建与安装均在同一份源码检出中完成。见 [上游与许可证](UPSTREAM.md)。
+Tandem 是基于 DeepSeek Harness `dsh-v0.2.3-alpha.3` 构建的多模型 AI 工作台，把对话、多模型接入、subagent 协作与工作区工具整合在同一个本地 Web 界面中。你可以同时接入多家模型提供商、第三方中转站或自建服务，并在工作区里边看文件、改代码、跑终端边推进任务。上游版本与许可声明见 [上游与许可证](UPSTREAM.md)。
 
-<a id="run"></a>
-<a id="run-from-source"></a>
+只配一个模型就能开聊：添加任意一个提供商后，所有 subagent 角色和经理（Manager）默认继承当前主对话所使用的模型，无需先折腾多角色路由表。只有需要为不同角色指定专属模型、思考档位或备用来源时，才需要去 **设置 › 子代理** 按需调整。
+
+## 你可以用 Tandem 做什么
+
+- **接入常用提供商与自定义接口**：在 **设置 › 模型** 点击 **添加模型提供商**，可从内置常用列表中选择 OpenAI、Anthropic、Google、OpenCode Go、DeepSeek、智谱 GLM、MiniMax、Kimi 等提供商并填写 API 密钥，也可切换到 **自定义模型 API** 接入支持 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages 或 Gemini API 的中转站与自部署服务，并支持从端点拉取可用模型列表。
+- **在一个面板查看额度、成功率与模型目录**：点击左侧 **状态**，即可在 **额度**、**成功率** 与 **模型** 三个视图中查看各来源的剩余额度或余额、近 1 小时和近 24 小时的请求成功率、p50 延迟及可用模型列表，并支持同步或编辑来源模型目录。在 **设置 › 模型** 展开已保存卡片下的 **网络代理 · 余额与目录**，还可以按来源单独设置代理模式或绑定 New API / CPA 额度查询。
+- **文件、Git、终端与媒体同屏协作**：右侧工作台与可拖拽底部面板集成实时文件树（带 Git 状态着色与全局搜索）、可编辑代码编辑器、Markdown 与 Mermaid 实时预览、Git 变更管理与只读提交图、多终端页签、subagent 任务拓扑图以及侧边对话；对话回复里提到的工作区路径与行号可以直接点击打开，音视频文件也能在右侧直接预览。
+- **按需要接外部凭据库**：本机单独运行 PassBridge 时，可通过 **设置 › 密码库**、右侧栏 **密钥** 面板和聊天输入框的 **保密输入** 按钮保存与引用敏感凭据，避免明文直接写入普通对话提示词。
+
+<a id="run"></a> <a id="run-from-source"></a>
 
 ## Linux 快速开始
 
-准备带开发头文件的 Node.js（24.22.3 或更新的 24.x，或者 26.13.1 及以上）、pnpm 11.28.5、C/C++ 编译工具链和 `flock`。在仓库根目录执行以下命令。开始前请阅读[安全说明](SAFETY.zh.md)。
+### 运行条件
+
+在 Linux 环境构建并运行 Tandem，需要准备：带开发头文件的 Node.js（`24.22.3` 及以上的 `24.x` 版本，或 `26.13.1` 及以上）、`pnpm` `11.28.5`、C/C++ 编译工具链和 `flock`。开始前请先阅读 [安全说明](SAFETY.zh.md)。
+
+### 1. 安装并启动
+
+在仓库根目录执行以下命令。构建完成后后续启动仍依赖当前源码检出与产物目录；数据与运行状态默认存放在 `~/.local/share/tandem`，如需换到其他位置，可在执行前设置绝对路径环境变量 `TANDEM_HOME`。
 
 ```sh
 ./install.sh
 ./start.sh
 ```
 
-启动后，用浏览器打开终端所示文件中的登录地址。服务默认在 `127.0.0.1:3080` 监听，可用 `TANDEM_PORT` 改端口。安装、启动和停止默认共用 `~/.local/share/tandem`，可通过 `TANDEM_HOME` 指定绝对路径。保留源码检出及构建产物供后续启动使用。
+服务默认监听 `127.0.0.1:3080`（可通过 `TANDEM_PORT` 修改端口），并把带一次性登录 token 的完整 URL 写入终端提示的状态文件（默认为 `~/.local/share/tandem/state/web-login.url`）。在浏览器中打开该 URL 即可进入 Web 界面。
 
-在 Web 界面的模型设置中配置 API key，或使用 [配置示例](config.example/README.zh.md) 接入环境变量、PassBridge 或模型网关。要停止 Web 服务，请执行以下命令。
+### 2. 添加模型并开始使用
+
+1. **添加模型来源**：打开左下角设置中的 **设置 › 模型**，点击 **添加模型提供商**，从内置提供商中选一家并填入 API 密钥，或切换到 **自定义模型 API** 填写中转站 / 自建服务的协议、地址、密钥和模型。保存后立即生效，不需要重启服务。
+2. **选择工作区**：在左侧边栏的 **工作区** 添加并选中你要处理的项目文件夹；选中工作区后，主输入框即可发送任务。
+3. **按需调整高级项**：所有 subagent 默认沿用主对话当前模型；如果希望不同角色使用不同模型、推理档位或故障回退策略，再去 **设置 › 子代理** 设置，或打开左侧 **状态** 查看额度、成功率和模型目录。
+
+更多上手步骤和配置方法见 [使用 Web UI](docs/user/guide/index.zh.md)、[模型配置指南](docs/user/guide/providers.zh.md) 与 [在代理后运行](docs/user/guide/network-proxy.zh.md)；若习惯通过 YAML 配置或环境变量批量注入密钥，可参考 [配置示例](config.example/README.zh.md)。
+
+### 3. 停止服务
+
+需要停止本地 Web 服务时，在仓库根目录执行以下命令。
 
 ```sh
 ./stop.sh
@@ -28,21 +52,25 @@ Tandem 是基于 DeepSeek Harness `dsh-v0.2.3-alpha.3` 的 agent harness（智�
 
 ## 内置插件
 
-| 插件 | 功能 |
+执行 `./install.sh` 时会自动编译并安装以下 8 个核心插件：
+
+| 插件 | 为使用者提供的能力 |
 | --- | --- |
-| `tandem-providers` | 管理模型来源、账户池、用量和故障转移 |
-| `dsh-hypo-collaboration` | 在会话中管理子智能体任务和协作 |
-| `dsh-better-sidebar` | 在侧边栏浏览文件、编辑内容和打开工具 |
-| `dsh-secret-vault` | 连接外部凭据库并提供保密输入 |
-| `dsh-hypo-network-transport` | 为指定上游服务配置代理 |
-| `dsh-hypo-audio-preview` | 在工作区预览音频 |
-| `dsh-video-preview` | 在工作区预览视频 |
-| `dsh-workspace-file-links` | 从对话打开工作区文件链接 |
+| `tandem-providers` | 多提供商与自定义 API 接入、New API / CPA 余额绑定与账号池故障转移、subagent 模型继承与角色路由，以及「状态」页看板 |
+| `dsh-hypo-collaboration` | 会话内 subagent 任务委派、权限边界控制与多节点协作管理 |
+| `dsh-better-sidebar` | 右侧工作台与底部面板：文件树、可编辑代码编辑器、Markdown 与 Mermaid 预览、Git 变更与只读提交图、终端、任务拓扑图和侧边对话 |
+| `dsh-secret-vault` | 连接外部 PassBridge 凭据库，提供「设置 › 密码库」、右栏「密钥」面板与对话「保密输入」 |
+| `dsh-hypo-network-transport` | 在「设置 › 模型」中按来源配置全局代理、直连、指定代理端口或代理组 |
+| `dsh-hypo-audio-preview` | 在右侧工作台流式播放与预览工作区音频文件，支持波形与倍速控制 |
+| `dsh-video-preview` | 在右侧工作台流式播放与预览工作区视频文件 |
+| `dsh-workspace-file-links` | 将对话回复中的工作区文件路径与行号变为可点击链接并在右侧打开预览 |
 
 ## PassBridge
 
-PassBridge 是可选的外部凭据管理器。Tandem 通过 Unix 套接字连接已运行的 PassBridge。启动时会检查标准套接字位置，可用 `PASSBRIDGE_SOCKET` 指定绝对路径。连接成功后，可在「设置 › 密钥」管理条目，并在对话中使用保密输入。见 [凭据库插件](tandem-plugins/secret-vault/README.md)。
+PassBridge 是可选的外部凭据管理器，**不会**随 `./install.sh` 自动安装。如果你不需要集中托管凭据，可以直接跳过本节，在 **设置 › 模型** 填写 API 密钥或使用系统环境变量。
+
+当本机已经启动 PassBridge 时，Tandem 会在启动阶段自动探测标准 Unix 套接字路径；如果套接字位于自定义位置，启动前设置绝对路径环境变量 `PASSBRIDGE_SOCKET` 即可。连接后可在 **设置 › 密码库** 与右栏 **密钥** 面板管理条目，并在聊天输入框点击 **保密输入** 提交敏感内容。
 
 ## 从 v0.1.0 迁移
 
-v0.2 更换了 Core、插件组合和 profile 布局，属于不兼容重写。保留旧目录，用新的 `TANDEM_HOME` 安装 v0.2，再按需要重新配置模型和插件。v0.1.0 的配置和 Session 数据应继续由原安装读取。
+v0.2 对 Core 运行时、内置插件组合与 profile 目录结构做了不兼容重写，不要把 v0.2 安装到旧版目录中。请保留原有 v0.1.0 目录，通过新的 `TANDEM_HOME` 路径单独安装 v0.2 并重新配置模型；旧版本的配置与历史会话仍通过原安装读取。

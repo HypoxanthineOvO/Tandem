@@ -95,14 +95,14 @@
       "path": "docs/user/guide/providers.md",
       "rule": "secret-assignment-unquoted",
       "scope": "tree",
-      "line": 230,
+      "line": 235,
       "reason": "Environment variable name in the provider configuration example."
     },
     {
       "path": "docs/user/guide/providers.zh.md",
       "rule": "secret-assignment-unquoted",
       "scope": "tree",
-      "line": 230,
+      "line": 235,
       "reason": "Environment variable name in the provider configuration example."
     },
     {

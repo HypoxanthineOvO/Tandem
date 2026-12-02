@@ -3,5 +3,5 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write config.example/README.md
 /tandem-configuration-examples:
-  en: 0737bcd32036896f
-  zh: 9dffdc858e25f65e
+  en: 4e026c4a1772cc35
+  zh: 0e9e578d25db6889
